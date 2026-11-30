@@ -2173,6 +2173,16 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   const colorEstado=e=>e==='Terminado'?'#1D9E75':e==='En proceso'?'#BA7517':e==='No realizado'?'#A32D2D':'#378ADD'
   const badgeEstado=e=>e==='Terminado'?'success':e==='En proceso'?'warning':e==='No realizado'?'danger':'info'
 
+  const eliminarOT=async o=>{
+    if(rol!=='admin'){alert('Solo el administrador puede eliminar una OT');return}
+    if(o.estado==='Terminado'){alert('Una OT terminada no se puede eliminar: ya forma parte del historial y de Mantenimiento.');return}
+    if(avances.some(a=>a.ot_id===o.id)){alert('Esta OT ya tiene avances capturados; no se puede eliminar. Márcala como "No realizado" para conservar el historial.');return}
+    if(mtto.some(m=>m.ot_id===o.id)){alert('Esta OT ya tiene un registro en Mantenimiento; no se puede eliminar.');return}
+    if(!confirm(`¿Eliminar definitivamente la ${folioOT(o.id)} (${o.tractor_id})? Esta acción no se puede deshacer.`))return
+    const {error}=await supabase.from('ordenes_trabajo').delete().eq('id',o.id)
+    if(error){alert('Error: '+error.message);return}
+    setOrdenes(os=>os.filter(x=>x.id!==o.id));setDetalleId(null)
+  }
   const actualizarOT=async(id,patch)=>{
     const {data,error}=await supabase.from('ordenes_trabajo').update(patch).eq('id',id).select()
     if(error){alert('Error: '+error.message);return false}
@@ -2668,6 +2678,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         </div>
       </div>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16,flexWrap:'wrap'}}>
+        {rol==='admin'&&<Btn small outline color="#A32D2D" onClick={()=>eliminarOT(detalle)}>🗑️ Eliminar OT</Btn>}
         <Btn small outline color="#378ADD" onClick={()=>setPrintId(detalle.id)}>🖨️ Imprimir OT</Btn>
         {puedeTrabajar(detalle)&&(detalle.estado==='En proceso'?<Btn onClick={()=>abrirTerminar(detalle.id)}>Terminar trabajo</Btn>:<Btn onClick={()=>iniciar(detalle.id)}>Iniciar trabajo</Btn>)}
       </div>
