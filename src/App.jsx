@@ -147,7 +147,37 @@ function Spinner(){return <div style={{display:'flex',justifyContent:'center',pa
 function EmptyState({msg}){return <div style={{textAlign:'center',padding:'40px 20px',color:'var(--text3)',fontSize:13}}>🌾 {msg}</div>}
 
 /* ── Dashboard ── */
-function Dashboard({diesel,tractores,mtto}){
+/* ── Servicio preventivo cada 400 h (horas tomadas del horómetro de Diesel) ── */
+const INTERVALO=400, AVISO=50
+function calcServicios(tractores,diesel,ordenes,lecturaExtra){
+  return tractores.filter(t=>t.activo!==false).map(t=>{
+    const lect=[Number(t.horometro)||0,...diesel.filter(r=>r.tractor_id===t.id).flatMap(r=>[r.horometro_ini,r.horometro_fin]).filter(x=>x!=null&&x!=='').map(Number)]
+    if(lecturaExtra&&lecturaExtra.id===t.id&&Number(lecturaExtra.h)>0)lect.push(Number(lecturaExtra.h))
+    const hechos=ordenes.filter(o=>o.tractor_id===t.id&&o.servicio_400&&o.estado==='Terminado'&&o.servicio_horas!=null).map(o=>Number(o.servicio_horas))
+    const horas=Math.max(...lect,...hechos)
+    const intervalo=Number(t.intervalo_servicio_h)>0?Number(t.intervalo_servicio_h):INTERVALO
+    const ult=hechos.length?Math.max(...hechos):(t.ultimo_servicio_h!=null?Number(t.ultimo_servicio_h):Math.floor(horas/intervalo)*intervalo)
+    const desde=Math.round((horas-ult)*10)/10, faltan=Math.round((intervalo-desde)*10)/10
+    const estado=desde>=intervalo?'Vencido':desde>=intervalo-AVISO?'Próximo':'Al corriente'
+    const ot=ordenes.find(o=>o.tractor_id===t.id&&o.servicio_400&&o.estado!=='Terminado'&&o.estado!=='No realizado')
+    return {t,horas,ult,desde,faltan,estado,ot,intervalo,deOT:hechos.length>0}
+  })
+}
+/* Validación del horómetro capturado contra la última lectura del mismo tractor */
+function chequeoHoro(id,val,fecha,diesel,tractores){
+  const v=Number(val);if(!id||!(v>0))return null
+  let ult=null,fu=null
+  diesel.filter(r=>r.tractor_id===id).forEach(r=>[r.horometro_ini,r.horometro_fin].forEach(x=>{if(x!=null&&x!==''&&(ult==null||Number(x)>ult)){ult=Number(x);fu=r.fecha}}))
+  if(ult==null){const t=tractores.find(y=>y.id===id);if(t&&Number(t.horometro)>0)ult=Number(t.horometro)}
+  if(ult==null)return null
+  const ref=fu?` (${fu})`:''
+  if(v<ult)return{tipo:'menor',msg:`El horómetro ${v} es MENOR a la última lectura de ${id}: ${ult} h${ref}. Revisa que no esté mal capturado.`}
+  const dias=fu&&fecha?Math.max(1,Math.round((new Date(fecha+'T12:00:00')-new Date(fu+'T12:00:00'))/864e5)):1
+  const lim=20*dias+20
+  if(v-ult>lim)return{tipo:'salto',msg:`El horómetro ${v} sube ${Math.round((v-ult)*10)/10} h desde la última lectura de ${id}: ${ult} h${ref}. Es más de lo normal para ${dias} día${dias===1?'':'s'}; revisa que no esté mal capturado.`}
+  return null
+}
+function Dashboard({diesel,tractores,mtto,ordenes=[]}){
   const totalLts=diesel.reduce((s,r)=>s+Number(r.litros),0)
   const totalHrs=diesel.reduce((s,r)=>s+Number(r.horas||0),0)
   const totalHas=diesel.reduce((s,r)=>s+Number(r.hectareas||0),0)
@@ -170,6 +200,13 @@ function Dashboard({diesel,tractores,mtto}){
   if(diesel.length===0)return <div><h2 style={{fontSize:18,fontWeight:600,margin:'0 0 20px'}}>Dashboard general</h2><EmptyState msg="Sin datos aún. Registra consumo de diesel para ver el análisis."/></div>
   return <div>
     <h2 style={{fontSize:18,fontWeight:600,margin:'0 0 16px'}}>Dashboard general</h2>
+    {(()=>{const al=calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente').sort((a,b)=>b.desde-a.desde);if(!al.length)return null
+      const venc=al.filter(x=>x.estado==='Vencido').length
+      return <div style={{background:venc?'#FCEBEB':'#FAEEDA',border:'0.5px solid '+(venc?'#E24B4A':'#E0A94A'),borderRadius:10,padding:'10px 14px',marginBottom:16}}>
+        <strong style={{fontSize:13,color:venc?'#A32D2D':'#854F0B'}}>🔧 Servicio preventivo: {venc} vencido{venc===1?'':'s'} · {al.length-venc} próximo{al.length-venc===1?'':'s'}</strong>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap',margin:'6px 0 4px'}}>{al.map(x=><span key={x.t.id} style={{fontSize:12,background:'#fff',border:'0.5px solid var(--border)',borderRadius:6,padding:'2px 8px'}}><strong>{x.t.id}</strong> · {x.estado==='Vencido'?`pasado ${Math.abs(x.faltan)} h`:`faltan ${x.faltan} h`}{x.ot?' · OT programada':''}</span>)}</div>
+        <span style={{fontSize:11,color:'var(--text2)'}}>Detalle y programación en Programación Taller → Servicios preventivos.</span>
+      </div>})()}
     <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:20}}>
       <Stat label="Total litros diesel" value={totalLts.toLocaleString()} sub="consumo registrado" color="#1D9E75"/>
       <Stat label="Total horas" value={Number(totalHrs).toFixed(0)} sub="horas trabajadas" color="#378ADD"/>
@@ -494,7 +531,7 @@ function ReporteDiesel({diesel,setDiesel,setVales,tractores,puedeEditar=false}){
 }
 
 /* ── Diesel ── */
-function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,puedeEditar=true,soloVale=false,vales=[],setVales,nombre='',valeSel=null,setValeSel}){
+function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,puedeEditar=true,soloVale=false,vales=[],setVales,nombre='',valeSel=null,setValeSel,ordenes=[]}){
   const hoyStr=()=>new Date().toISOString().split('T')[0]
   const formVacio=()=>({fecha:hoyStr(),tractor_id:'',campo:'',actividad:'',litros:'',horas:'',hectareas:'',operador:'',semana:'',turno:'DIA',odometro_desp_ini:'',odometro_desp_fin:'',horometro_ini:'',horometro_fin:'',vale_id:''})
   const [showForm,setShowForm]=useState(false)
@@ -573,6 +610,7 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
     if(form.odometro_desp_ini===''||form.odometro_desp_fin===''){alert('Captura el odómetro de la máquina despachadora al inicio y al final de la carga');return}
     if(Number(form.odometro_desp_fin)<Number(form.odometro_desp_ini)){alert('El odómetro final de la despachadora no puede ser menor al inicial');return}
     if(form.horometro_ini===''){alert('Captura el horómetro inicial de la jornada');return}
+    {const ck=chequeoHoro(form.tractor_id,form.horometro_ini,form.fecha,diesel,tractores);if(ck&&!window.confirm(ck.msg+'\n\n¿Guardar de todos modos?'))return}
     if(form.horometro_fin!==''&&Number(form.horometro_fin)<Number(form.horometro_ini)){alert('El horómetro final no puede ser menor al inicial');return}
 
     // Vale: validar y reservar (una persona lo genera, otra lo ejecuta)
@@ -770,6 +808,10 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
           <Field label="Horómetro final"><input type="number" step="0.1" placeholder="Al cerrar jornada" value={form.horometro_fin} onChange={e=>setForm(f=>({...f,horometro_fin:e.target.value}))}/></Field>
           <Field label="Horas trabajadas"><input type="number" step="0.1" value={horasCalc!=null&&horasCalc>=0?horasCalc:form.horas} readOnly={horasCalc!=null&&horasCalc>=0} onChange={e=>setForm(f=>({...f,horas:e.target.value}))} placeholder="0.0"/></Field>
         </div>
+        {(()=>{const ck=chequeoHoro(form.tractor_id,form.horometro_ini,form.fecha,diesel,tractores);const ck2=form.horometro_fin!==''&&form.horometro_ini!==''&&Number(form.horometro_fin)-Number(form.horometro_ini)>24?{msg:`La jornada marca ${Math.round((Number(form.horometro_fin)-Number(form.horometro_ini))*10)/10} h; es más de 24 h en un día.`}:null
+          return [ck,ck2].filter(Boolean).map((c,i)=><p key={i} style={{margin:'0 0 10px',fontSize:12,fontWeight:600,color:'#A32D2D',background:'#FCEBEB',borderRadius:6,padding:'6px 10px'}}>⚠ {c.msg}</p>)})()}
+        {(()=>{if(!form.tractor_id||form.horometro_ini==='')return null;const x=calcServicios(tractores,diesel,ordenes,{id:form.tractor_id,h:form.horometro_fin!==''?form.horometro_fin:form.horometro_ini}).find(y=>y.t.id===form.tractor_id);if(!x||x.estado==='Al corriente')return null
+          return <p style={{margin:'0 0 10px',fontSize:12,fontWeight:600,color:x.estado==='Vencido'?'#A32D2D':'#854F0B',background:x.estado==='Vencido'?'#FCEBEB':'#FAEEDA',borderRadius:6,padding:'6px 10px'}}>🔧 {form.tractor_id}: servicio preventivo de {x.intervalo} h {x.estado==='Vencido'?`VENCIDO (pasado ${Math.abs(x.faltan)} h)`:`próximo (faltan ${x.faltan} h)`}{x.ot?` · ya tiene OT ${folioOT(x.ot.id)}`:'. Avisa al programador.'}</p>})()}
         <p style={{margin:'-4px 0 10px',fontSize:11,color:'var(--text3)'}}>Si aún no termina la jornada, deja el final vacío y ciérralo después desde la tabla.</p>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 12px'}}>
@@ -1976,9 +2018,9 @@ function EsperaRefacciones({ordenes,setOrdenes,mecanicos,tractores,rol,nombre,lo
 
 /* ── Programación Taller ── */
 const TABS_TALLER={
-  admin:[['prog','Programación'],['espera','En espera de refacciones'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
-  programador:[['prog','Programación'],['espera','En espera de refacciones'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
-  consulta:[['prog','Programación'],['espera','En espera de refacciones'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
+  admin:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
+  programador:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
+  consulta:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
 }
 const PERM_TALLER={
   admin:'Administrador: abre OT, asigna y reprograma trabajos, captura los avances diarios, inicia y termina trabajos y ve todos los reportes.',
@@ -2074,7 +2116,7 @@ function perfOT(listAll,hoy){
   return{asig:deb.length,fin:fin.length,real,est,cump:deb.length?fin.length/deb.length:null,efi:real?est/real:null,corr:fin.filter(o=>o.tipo==='Correctivo').length,espera:listAll.length-list.length,diasTrab:dt.length?dt.reduce((a,b)=>a+b,0)/dt.length:null}
 }
 
-function ProgramacionTaller({mecanicos,setMecanicos,ordenes,setOrdenes,avances,setAvances,tractores,diesel,rol,nombre,loading,tablasOk,mtto=[],setMtto}){
+function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrdenes,avances,setAvances,tractores,diesel,rol,nombre,loading,tablasOk,mtto=[],setMtto}){
   const esAdmin=rol==='admin'
   const puedeProg=rol==='admin'||rol==='programador'
   const tabs=TABS_TALLER[rol]||TABS_TALLER.consulta
@@ -2096,9 +2138,10 @@ function ProgramacionTaller({mecanicos,setMecanicos,ordenes,setOrdenes,avances,s
   const [nuevoMec,setNuevoMec]=useState('')
   const [nuevoCosto,setNuevoCosto]=useState('')
   const [nuevoExt,setNuevoExt]=useState(false)
-  const FF0={mecanico_id:'',tractor_id:'',tipo:'Correctivo',fecha:'',descripcion:'',horas_estimadas:'2',requiere_refacciones:false,fecha_paro:'',causa:'Sin determinar',requisicion_no:'',oc_no:''}
+  const FF0={mecanico_id:'',tractor_id:'',tipo:'Correctivo',fecha:'',descripcion:'',horas_estimadas:'2',requiere_refacciones:false,fecha_paro:'',causa:'Sin determinar',requisicion_no:'',oc_no:'',servicio_400:false}
   const [fForm,setFForm]=useState(FF0)
   const [horasReales,setHorasReales]=useState('')
+  const [horoServ,setHoroServ]=useState('')
   const [repro,setRepro]=useState({fecha:'',mecanico_id:''})
 
   const tabAct=tabs.find(t=>t[0]===tab)?tab:tabs[0][0]
@@ -2147,7 +2190,9 @@ function ProgramacionTaller({mecanicos,setMecanicos,ordenes,setOrdenes,avances,s
     if(ot&&ot.tipo==='Correctivo'&&(ot.causa||'Sin determinar')==='Sin determinar'){alert('Antes de terminar un correctivo define la causa de la falla (en el detalle de la OT).');return}
     setSaving(true)
     const finIso=new Date().toISOString()
-    const ok=await actualizarOT(finId,{estado:'Terminado',horas_reales:h,fin:finIso})
+    if(ot?.servicio_400&&!(Number(horoServ)>0)){alert('Captura el horómetro al que se hizo el servicio');return}
+    const svx=ot?.servicio_400?{horas:Number(horoServ)}:null
+    const ok=await actualizarOT(finId,{estado:'Terminado',horas_reales:h,fin:finIso,...(svx?{servicio_horas:svx.horas}:{})})
     if(ok&&ot&&setMtto&&!mtto.some(m=>m.ot_id===ot.id)){
       const seg=segmentosOT({...ot,estado:'Terminado',fin:finIso})
       const mec=mecanicos.find(m=>m.id===ot.mecanico_id)
@@ -2163,13 +2208,13 @@ function ProgramacionTaller({mecanicos,setMecanicos,ordenes,setOrdenes,avances,s
   const abrirTerminar=id=>{
     const o=ordenes.find(x=>x.id===id)
     const el=o?.inicio?Math.max(0.1,Math.round((Date.now()-new Date(o.inicio).getTime())/36e5*10)/10):Number(o?.horas_estimadas||1)
-    setHorasReales(String(el));setFinId(id)
+    setHorasReales(String(el));{const ox=ordenes.find(x=>x.id===id);const sx=ox?.servicio_400?calcServicios(tractores,diesel,ordenes).find(y=>y.t.id===ox.tractor_id):null;setHoroServ(sx?String(sx.horas):'')};setFinId(id)
   }
   const guardarOT=async()=>{
     const espera=fForm.tipo==='Correctivo'&&!!fForm.requiere_refacciones
     if((!espera&&!fForm.mecanico_id)||!fForm.tractor_id||!fForm.descripcion.trim()){alert(espera?'Tractor y trabajo a realizar son obligatorios':'Mecánico, tractor y trabajo a realizar son obligatorios');return}
     setSaving(true)
-    const row={mecanico_id:fForm.mecanico_id?Number(fForm.mecanico_id):null,tractor_id:fForm.tractor_id,tipo:fForm.tipo,fecha:espera?(fForm.fecha||null):(fForm.fecha||hoy),descripcion:fForm.descripcion.trim(),horas_estimadas:Number(fForm.horas_estimadas)||1,estado:espera?ESPERA:'Programado',creado_por:nombre,requiere_refacciones:fForm.tipo==='Correctivo'&&!!fForm.requiere_refacciones,fecha_paro:fForm.tipo==='Correctivo'?deLocal(fForm.fecha_paro):null,causa:'Sin determinar',requisicion_no:(fForm.requisicion_no||'').trim()||null,oc_no:(fForm.oc_no||'').trim()||null}
+    const row={mecanico_id:fForm.mecanico_id?Number(fForm.mecanico_id):null,tractor_id:fForm.tractor_id,tipo:fForm.tipo,fecha:espera?(fForm.fecha||null):(fForm.fecha||hoy),descripcion:fForm.descripcion.trim(),horas_estimadas:Number(fForm.horas_estimadas)||1,estado:espera?ESPERA:'Programado',creado_por:nombre,requiere_refacciones:fForm.tipo==='Correctivo'&&!!fForm.requiere_refacciones,fecha_paro:fForm.tipo==='Correctivo'?deLocal(fForm.fecha_paro):null,causa:'Sin determinar',requisicion_no:(fForm.requisicion_no||'').trim()||null,oc_no:(fForm.oc_no||'').trim()||null,servicio_400:!!fForm.servicio_400}
     const {data,error}=await supabase.from('ordenes_trabajo').insert([row]).select()
     setSaving(false)
     if(error){alert('Error: '+error.message);return}
@@ -2366,6 +2411,53 @@ function ProgramacionTaller({mecanicos,setMecanicos,ordenes,setOrdenes,avances,s
   }
 
   /* ── Vista: tiempos de paro ── */
+  const [intTodos,setIntTodos]=useState('')
+  const cambiarIntervalo=async(ids,val)=>{
+    const v=Number(val);if(!(v>=50)){alert('El intervalo debe ser de al menos 50 horas');return}
+    if(ids.every(i=>Number((tractores.find(t=>t.id===i)||{}).intervalo_servicio_h||INTERVALO)===v))return
+    for(const id of ids){const {error}=await supabase.from('tractores').update({intervalo_servicio_h:v}).eq('id',id);if(error){alert('Error: '+error.message);return}}
+    setTractores(ts=>ts.map(t=>ids.includes(t.id)?{...t,intervalo_servicio_h:v}:t))
+  }
+  const cambiarUltimo=async(id,val)=>{
+    if(val==='')return
+    const v=Number(val);if(!(v>=0)){alert('Captura las horas del último servicio');return}
+    const {error}=await supabase.from('tractores').update({ultimo_servicio_h:v}).eq('id',id);if(error){alert('Error: '+error.message);return}
+    setTractores(ts=>ts.map(t=>t.id===id?{...t,ultimo_servicio_h:v}:t))
+  }
+  const viewServicios=()=>{
+    const filas=calcServicios(tractores,diesel,ordenes).sort((a,b)=>b.desde-a.desde)
+    const venc=filas.filter(x=>x.estado==='Vencido'), prox=filas.filter(x=>x.estado==='Próximo')
+    const sinOT=[...venc,...prox].filter(x=>!x.ot).length
+    const programar=x=>{setFForm({...FF0,tractor_id:x.t.id,tipo:'Preventivo',fecha:hoy,descripcion:`Servicio preventivo ${x.intervalo} h (horómetro ${x.horas})`,servicio_400:true,horas_estimadas:'4'});setNuevo({})}
+    return <div>
+      <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:14}}>
+        <Stat label="Servicios vencidos" value={venc.length} sub="pasaron de su intervalo" color="#A32D2D"/>
+        <Stat label="Próximos" value={prox.length} sub={`faltan ${AVISO} h o menos`} color="#BA7517"/>
+        <Stat label="Sin OT programada" value={sinOT} sub="alertas pendientes de atender" color="#534AB7"/>
+      </div>
+      {esAdmin&&<div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:10,padding:'8px 12px',marginBottom:10,fontSize:13}}>
+        <strong>Intervalo de servicio</strong><span style={{color:'var(--text2)'}}>Por tractor en la columna "Intervalo", o el mismo para todos:</span>
+        <input type="number" min="50" step="10" placeholder="400" value={intTodos} onChange={e=>setIntTodos(e.target.value)} style={{width:80,padding:'5px 8px'}}/> h
+        <Btn small outline color="#534AB7" onClick={()=>{if(intTodos&&confirm(`¿Cambiar el intervalo de TODOS los tractores a ${intTodos} h?`))cambiarIntervalo(tractores.map(t=>t.id),intTodos).then(()=>setIntTodos(''))}}>Aplicar a todos</Btn></div>}
+      <p style={{fontSize:12,color:'var(--text3)',margin:'0 0 8px'}}>Las horas salen del horómetro que se captura al cargar diesel. Si un tractor aún no tiene servicio registrado, captura aquí las horas de su último servicio (campo "Último servicio"); después se actualiza solo al terminar cada OT de servicio. La alerta se queda activa hasta que la OT del servicio se termina: entonces se reinicia el conteo con el horómetro de ese momento.</p>
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:12,background:'var(--bg)'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
+          <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['Tractor','Campo','Horómetro actual','Último servicio','Intervalo','Horas desde el servicio','Faltan / pasadas','Estado','OT del servicio'].map(h=><th key={h} style={{padding:'9px 8px',textAlign:'left',color:'var(--text2)',fontWeight:500}}>{h}</th>)}</tr></thead>
+          <tbody>{filas.map(x=>{const pct=Math.min(100,x.desde/x.intervalo*100),col=x.estado==='Vencido'?'#A32D2D':x.estado==='Próximo'?'#BA7517':'#1D9E75'
+            return <tr key={x.t.id} style={{borderBottom:'0.5px solid var(--border)'}}>
+              <td style={{padding:'7px 8px',fontWeight:600}}>{x.t.id}</td><td style={{padding:'7px 8px'}}>{x.t.campo}</td>
+              <td style={{padding:'7px 8px'}}>{x.horas.toLocaleString('es-MX')} h</td><td style={{padding:'7px 8px',whiteSpace:'nowrap'}}>{esAdmin&&!x.deOT?<><input type="number" min="0" step="1" defaultValue={x.t.ultimo_servicio_h??''} placeholder={String(x.ult)} key={x.t.id+'-u-'+(x.t.ultimo_servicio_h??'')} onBlur={e=>cambiarUltimo(x.t.id,e.target.value)} style={{width:80,padding:'3px 6px',fontSize:12}}/> h</>:<>{x.ult.toLocaleString('es-MX')} h</>}</td>
+              <td style={{padding:'7px 8px'}}>{esAdmin?<input type="number" min="50" step="10" defaultValue={x.intervalo} key={x.t.id+'-'+x.intervalo} onBlur={e=>cambiarIntervalo([x.t.id],e.target.value)} style={{width:70,padding:'3px 6px',fontSize:12}}/>:x.intervalo} h</td>
+              <td style={{padding:'7px 8px',minWidth:150}}><div style={{display:'flex',alignItems:'center',gap:6}}><div style={{flex:1,height:8,background:'var(--bg2)',borderRadius:4,overflow:'hidden'}}><div style={{width:pct+'%',height:'100%',background:col}}/></div><span style={{whiteSpace:'nowrap'}}>{x.desde} / {x.intervalo}</span></div></td>
+              <td style={{padding:'7px 8px',fontWeight:600,color:col}}>{x.faltan>=0?`faltan ${x.faltan} h`:`pasado ${Math.abs(x.faltan)} h`}</td>
+              <td style={{padding:'7px 8px'}}><Badge color={x.estado==='Vencido'?'danger':x.estado==='Próximo'?'warning':'success'}>{x.estado}</Badge></td>
+              <td style={{padding:'7px 8px'}}>{x.ot?<button onClick={()=>setDetalleId(x.ot.id)} style={{border:'none',background:'none',color:'#378ADD',cursor:'pointer',fontSize:12,textDecoration:'underline',padding:0}}>{folioOT(x.ot.id)} · {x.ot.estado}</button>
+                :x.estado!=='Al corriente'&&puedeProg?<Btn small color={x.estado==='Vencido'?'#A32D2D':'#BA7517'} onClick={()=>programar(x)}>Programar OT</Btn>:<span style={{color:'var(--text3)'}}>—</span>}</td></tr>})}</tbody>
+        </table>
+      </div>
+    </div>
+  }
+
   const viewParos=()=>{
     const tcampo=Object.fromEntries(tractores.map(t=>[t.id,t.campo]))
     const NOW=Date.now()
@@ -2515,12 +2607,12 @@ function ProgramacionTaller({mecanicos,setMecanicos,ordenes,setOrdenes,avances,s
     </div>
   }
 
-  const body={prog:viewProg,espera:()=><EsperaRefacciones ordenes={ordenes} setOrdenes={setOrdenes} mecanicos={mecanicos} tractores={tractores} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk}/>,mis:viewMis,avances:viewAvances,mtbf:viewMtbf,paros:viewParos,desemp:viewDesemp}[tabAct]()
+  const body={prog:viewProg,espera:()=><EsperaRefacciones ordenes={ordenes} setOrdenes={setOrdenes} mecanicos={mecanicos} tractores={tractores} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk}/>,mis:viewMis,servicios:viewServicios,avances:viewAvances,mtbf:viewMtbf,paros:viewParos,desemp:viewDesemp}[tabAct]()
   return <div>
     <h2 style={{fontSize:18,fontWeight:600,margin:'0 0 12px'}}>🛠️ Programación Taller</h2>
     {!tablasOk&&<AvisoMigracion/>}
     <div style={{display:'flex',gap:2,overflowX:'auto',borderBottom:'0.5px solid var(--border)',marginBottom:14}}>
-      {tabs.map(([k,l])=><button key={k} onClick={()=>setTab(k)} style={{background:'none',border:'none',cursor:'pointer',padding:'10px 14px',fontSize:13,whiteSpace:'nowrap',borderBottom:tabAct===k?'2px solid #1D9E75':'2px solid transparent',color:tabAct===k?'#0F6E56':'var(--text2)',fontWeight:tabAct===k?600:400}}>{l}{k==='espera'&&ordenes.filter(o=>o.estado===ESPERA).length>0&&<span style={{marginLeft:6,background:'#A32D2D',color:'#fff',borderRadius:10,fontSize:11,padding:'1px 7px'}}>{ordenes.filter(o=>o.estado===ESPERA).length}</span>}</button>)}
+      {tabs.map(([k,l])=><button key={k} onClick={()=>setTab(k)} style={{background:'none',border:'none',cursor:'pointer',padding:'10px 14px',fontSize:13,whiteSpace:'nowrap',borderBottom:tabAct===k?'2px solid #1D9E75':'2px solid transparent',color:tabAct===k?'#0F6E56':'var(--text2)',fontWeight:tabAct===k?600:400}}>{l}{k==='servicios'&&calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente'&&!x.ot).length>0&&<span style={{marginLeft:6,background:'#BA7517',color:'#fff',borderRadius:10,fontSize:11,padding:'1px 7px'}}>{calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente'&&!x.ot).length}</span>}{k==='espera'&&ordenes.filter(o=>o.estado===ESPERA).length>0&&<span style={{marginLeft:6,background:'#A32D2D',color:'#fff',borderRadius:10,fontSize:11,padding:'1px 7px'}}>{ordenes.filter(o=>o.estado===ESPERA).length}</span>}</button>)}
     </div>
     <div style={{background:'#E6F1FB',color:'#185FA5',borderRadius:8,padding:'8px 12px',fontSize:12,marginBottom:14}}>{PERM_TALLER[rol]||PERM_TALLER.consulta}</div>
     {loading?<Spinner/>:body}
@@ -2584,6 +2676,10 @@ function ProgramacionTaller({mecanicos,setMecanicos,ordenes,setOrdenes,avances,s
     {finId&&<Modal title="Terminar trabajo" onClose={()=>setFinId(null)}>
       <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 10px'}}>{folioOT(finId)} · El reloj midió el tiempo sugerido. Ajústalo si hubo pausas o paros.</p>
       <Field label="Horas reales de trabajo"><input type="number" min="0.1" step="0.1" value={horasReales} onChange={e=>setHorasReales(e.target.value)}/></Field>
+      {ordenes.find(x=>x.id===finId)?.servicio_400&&<div style={{background:'var(--bg2)',borderRadius:8,padding:'10px 12px 2px',marginBottom:12}}>
+        <Field label="Horómetro al que se hizo el servicio *"><input type="number" step="0.1" value={horoServ} onChange={e=>setHoroServ(e.target.value)}/></Field>
+        <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 10px'}}>Viene precargado con el último horómetro de Diesel; cámbialo si el tractor entró a servicio a otras horas. {Number(horoServ)>0&&<>El siguiente servicio tocará a las <strong>{(Number(horoServ)+(calcServicios(tractores,diesel,ordenes).find(y=>y.t.id===ordenes.find(z=>z.id===finId)?.tractor_id)?.intervalo||INTERVALO)).toLocaleString('es-MX')} h</strong>.</>}</p>
+      </div>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><Btn outline color="#888" onClick={()=>setFinId(null)}>Cancelar</Btn><Btn onClick={terminar} disabled={saving}>{saving?'Guardando...':'Marcar terminado'}</Btn></div>
     </Modal>}
 
@@ -2929,10 +3025,10 @@ export default function App(){
         </div>
       </div>
       <div style={{maxWidth:1200,margin:'0 auto',padding:'24px 20px'}}>
-        {page==='dashboard'      && <Dashboard diesel={diesel} tractores={tractores} mtto={mtto}/>}
-        {page==='diesel'         && <Diesel diesel={diesel} setDiesel={setDiesel} tractores={tractores} presupuestos={presupuestos} qrTractorId={qrTractorId} loading={loading} puedeEditar={puedeEditar&&rol!=='programador'} soloVale={rol==='consulta'} vales={vales} setVales={setVales} nombre={nombre} valeSel={valeSel} setValeSel={setValeSel}/>}
+        {page==='dashboard'      && <Dashboard diesel={diesel} tractores={tractores} mtto={mtto} ordenes={ordenes}/>}
+        {page==='diesel'         && <Diesel diesel={diesel} setDiesel={setDiesel} tractores={tractores} presupuestos={presupuestos} qrTractorId={qrTractorId} loading={loading} puedeEditar={puedeEditar&&rol!=='programador'} soloVale={rol==='consulta'} vales={vales} setVales={setVales} nombre={nombre} valeSel={valeSel} setValeSel={setValeSel} ordenes={ordenes}/>}
         {page==='vales'          && <Vales vales={vales} setVales={setVales} tractores={tractores} diesel={diesel} presupuestos={presupuestos} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} onEjecutar={id=>{setValeSel(id);setPage('diesel')}}/>}
-        {page==='taller'         && <ProgramacionTaller mecanicos={mecanicos} setMecanicos={setMecanicos} ordenes={ordenes} setOrdenes={setOrdenes} avances={avancesOT} setAvances={setAvancesOT} tractores={tractores} diesel={diesel} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} mtto={mtto} setMtto={setMtto}/>}
+        {page==='taller'         && <ProgramacionTaller setTractores={setTractores} mecanicos={mecanicos} setMecanicos={setMecanicos} ordenes={ordenes} setOrdenes={setOrdenes} avances={avancesOT} setAvances={setAvancesOT} tractores={tractores} diesel={diesel} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} mtto={mtto} setMtto={setMtto}/>}
         {page==='presupuesto'    && <Presupuesto tractores={tractores} diesel={diesel} presupuestos={presupuestos} setPresupuestos={setPresupuestos} loading={loading} puedeEditar={puedeEditar}/>}
         {page==='reporte'        && <ReporteDiesel diesel={diesel} setDiesel={setDiesel} setVales={setVales} tractores={tractores} puedeEditar={rol==='admin'||rol==='programador'}/>}
         {page==='actividades'    && <Actividades actividades={actividades} setActividades={setActividades} tractores={tractores} loading={loading} puedeEditar={puedeEditar}/>}
