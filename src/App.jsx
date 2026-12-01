@@ -1883,6 +1883,7 @@ const addDaysD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x}
 const mondayOfD=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb']
 const fmtHrs=h=>h==null||isNaN(h)?'—':(Math.round(h*10)/10).toLocaleString('es-MX')+' h'
+const fmtN=v=>v==null||isNaN(v)?'—':Math.round(v).toLocaleString('es-MX')
 const fmtPct=v=>v==null||isNaN(v)?'—':Math.round(v*100)+'%'
 const fmtFechaCorta=s=>new Date(s+'T12:00:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})
 const fmtFechaHora=s=>s?new Date(s).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—'
@@ -2018,9 +2019,9 @@ function EsperaRefacciones({ordenes,setOrdenes,mecanicos,tractores,rol,nombre,lo
 
 /* ── Programación Taller ── */
 const TABS_TALLER={
-  admin:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
-  programador:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
-  consulta:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
+  admin:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['cumpl','Cumplimiento de preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
+  programador:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['cumpl','Cumplimiento de preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
+  consulta:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['cumpl','Cumplimiento de preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
 }
 const PERM_TALLER={
   admin:'Administrador: abre OT, asigna y reprograma trabajos, captura los avances diarios, inicia y termina trabajos y ve todos los reportes.',
@@ -2422,6 +2423,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
 
   /* ── Vista: tiempos de paro ── */
   const [intTodos,setIntTodos]=useState('')
+  const [cf,setCf]=useState(()=>({desde:isoDate(addDaysD(new Date(),-89)),hasta:isoDate(new Date()),campo:'Todos',unidad:'Todos',pre:'90'}))
   const cambiarIntervalo=async(ids,val)=>{
     const v=Number(val);if(!(v>=50)){alert('El intervalo debe ser de al menos 50 horas');return}
     if(ids.every(i=>Number((tractores.find(t=>t.id===i)||{}).intervalo_servicio_h||INTERVALO)===v))return
@@ -2434,6 +2436,115 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const {error}=await supabase.from('tractores').update({ultimo_servicio_h:v}).eq('id',id);if(error){alert('Error: '+error.message);return}
     setTractores(ts=>ts.map(t=>t.id===id?{...t,ultimo_servicio_h:v}:t))
   }
+  /* ── Vista: cumplimiento de preventivos (OT tipo Preventivo programadas en el periodo) ── */
+  const viewCumpl=()=>{
+    const HOY=hoy
+    const tmap=Object.fromEntries(tractores.map(t=>[t.id,t]))
+    const dd=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/DIA)
+    const addS=(f,n)=>isoDate(addDaysD(new Date(f+'T12:00:00'),n))
+    const fD=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(2,4):'—'
+    const finD=o=>o.fin?isoDate(new Date(o.fin)):null
+    const clasif=o=>{
+      if(o.estado==='Terminado'){const f=finD(o);return f&&f<=o.fecha?'ok':'late'}
+      if(o.estado==='No realizado')return 'miss'
+      return o.fecha<HOY?'miss':'run'
+    }
+    const prev=ordenes.filter(o=>o.tipo==='Preventivo'&&o.fecha&&o.estado!==ESPERA)
+    const filtra=(d,h)=>prev.filter(o=>o.fecha>=d&&o.fecha<=h&&(cf.campo==='Todos'||tmap[o.tractor_id]?.campo===cf.campo)&&(cf.unidad==='Todos'||o.tractor_id===cf.unidad))
+    const resumen=list=>{const c={ok:0,late:0,miss:0,run:0};list.forEach(o=>c[clasif(o)]++);const base=c.ok+c.late+c.miss
+      return{...c,total:list.length,base,pct:base?c.ok/base:null,term:base?(c.ok+c.late)/base:null}}
+    const set=patch=>setCf(x=>({...x,...patch}))
+    const preset=p=>{const d=p==='mes'?HOY.slice(0,8)+'01':p==='anio'?HOY.slice(0,5)+'01-01':addS(HOY,-(+p)+1);set({desde:d,hasta:HOY,pre:p})}
+    const ok=cf.desde&&cf.hasta&&cf.desde<=cf.hasta
+    const L=ok?filtra(cf.desde,cf.hasta):[], R=resumen(L)
+    const span=ok?dd(cf.desde,cf.hasta)+1:0, pd=ok?addS(cf.desde,-span):'', ph=ok?addS(cf.desde,-1):'', P=ok?resumen(filtra(pd,ph)):resumen([])
+    const colPct=v=>v==null?'var(--text2)':v<.7?'#A32D2D':v<.85?'#BA7517':'#0F6E56'
+    // Por semana o por mes
+    const porMes=span>70, g={}
+    L.forEach(o=>{const k=porMes?o.fecha.slice(0,7):isoDate(mondayOfD(new Date(o.fecha+'T12:00:00')));(g[k]=g[k]||[]).push(o)})
+    const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
+    // Servicio por horas: objetivo = servicio anterior de la unidad (o último servicio capturado) + intervalo
+    const servAll=ordenes.filter(o=>o.servicio_400&&o.estado==='Terminado'&&o.servicio_horas!=null).sort((a,b)=>(a.fin||'')<(b.fin||'')?-1:1)
+    const S=L.filter(o=>o.servicio_400&&o.estado==='Terminado'&&o.servicio_horas!=null).map(o=>{
+      const t=tmap[o.tractor_id]||{}, iv=Number(t.intervalo_servicio_h)>0?Number(t.intervalo_servicio_h):INTERVALO
+      const ant=servAll.filter(x=>x.tractor_id===o.tractor_id&&x.id!==o.id&&(x.fin||'')<(o.fin||''))
+      const base=ant.length?Number(ant[ant.length-1].servicio_horas):(t.ultimo_servicio_h!=null?Number(t.ultimo_servicio_h):null)
+      return{o,obj:base!=null?base+iv:null,km:Number(o.servicio_horas)}})
+    const conRef=S.filter(x=>x.obj!=null), dentro=conRef.filter(x=>x.km<=x.obj), fuera=conRef.filter(x=>x.km>x.obj)
+    const promF=fuera.length?fuera.reduce((a,x)=>a+(x.km-x.obj),0)/fuera.length:null
+    const objDe=Object.fromEntries(S.map(x=>[x.o.id,x]))
+    // Por campo
+    const A={};L.forEach(o=>{const a=tmap[o.tractor_id]?.campo||'Sin campo';(A[a]=A[a]||[]).push(o)})
+    const ar=Object.entries(A).map(([a,l])=>[a,resumen(l)]).sort((x,y)=>(x[1].pct??2)-(y[1].pct??2))
+    const BD={ok:['success','A tiempo'],late:['warning','Con atraso'],miss:['danger','Incumplida'],run:['info','En curso']}
+    const det=[...L].sort((a,b)=>b.fecha.localeCompare(a.fecha))
+    const kpi=(bg,v,l)=><div style={{background:bg,borderRadius:8,padding:'8px 10px'}}><div style={{fontSize:20,fontWeight:700}}>{v}</div><div style={{fontSize:12,color:'var(--text2)'}}>{l}</div></div>
+    const btnP=(p,l)=><button key={p} onClick={()=>preset(p)} style={{padding:'6px 12px',borderRadius:8,cursor:'pointer',fontSize:12,border:cf.pre===p?'1.5px solid #1D9E75':'0.5px solid var(--border)',background:cf.pre===p?'#E1F5EE':'transparent',color:cf.pre===p?'#0F6E56':'var(--text2)',fontWeight:cf.pre===p?600:400}}>{l}</button>
+    const unidadesOpc=tractores.filter(t=>cf.campo==='Todos'||t.campo===cf.campo).map(t=>t.id).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
+    const th={padding:'8px',textAlign:'left',fontWeight:500,color:'var(--text2)',whiteSpace:'nowrap'}, td={padding:'7px 8px'}
+    return <div>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:10,padding:'10px 12px',marginBottom:14}}>
+        <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Programada desde</label><input type="date" value={cf.desde} onChange={e=>set({desde:e.target.value,pre:''})} style={{width:'auto',padding:'6px 10px'}}/></div>
+        <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Programada hasta</label><input type="date" value={cf.hasta} onChange={e=>set({hasta:e.target.value,pre:''})} style={{width:'auto',padding:'6px 10px'}}/></div>
+        <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Campo</label><select value={cf.campo} onChange={e=>set({campo:e.target.value,unidad:'Todos'})} style={{width:'auto',padding:'6px 10px'}}><option>Todos</option>{CAMPOS.map(c=><option key={c}>{c}</option>)}</select></div>
+        <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Unidad</label><select value={cf.unidad} onChange={e=>set({unidad:e.target.value})} style={{width:'auto',padding:'6px 10px'}}><option>Todos</option>{unidadesOpc.map(u=><option key={u}>{u}</option>)}</select></div>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{btnP('mes','Este mes')}{btnP('30','30 días')}{btnP('90','90 días')}{btnP('anio','Este año')}</div>
+      </div>
+      {!ok?<EmptyState msg="Elige un periodo válido (desde ≤ hasta)."/>:<>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:14,marginBottom:14}}>
+        <Card title="Cumplimiento a tiempo">
+          <div style={{fontSize:52,fontWeight:700,lineHeight:1,color:colPct(R.pct)}}>{fmtPct(R.pct)}</div>
+          <p style={{fontSize:13,color:'var(--text2)',margin:'6px 0 12px'}}>{R.pct!=null&&P.pct!=null?<><span style={{color:R.pct>=P.pct?'#0F6E56':'#A32D2D',fontWeight:600}}>{R.pct>=P.pct?'▲':'▼'} {Math.abs(Math.round((R.pct-P.pct)*100))} pts</span> contra el periodo anterior ({fD(pd)} a {fD(ph)}: {fmtPct(P.pct)})</>:'Sin periodo anterior para comparar.'}</p>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+            {kpi('#E6F1FB',R.total,'OT preventivas programadas')}{kpi('#E1F5EE',R.ok,'A tiempo')}
+            {kpi('#FAEEDA',R.late,'Con atraso')}{kpi('#FCEBEB',R.miss,'Incumplidas')}
+            {kpi('#E6F1FB',fmtPct(R.term),'Terminadas (a tiempo + atraso)')}{kpi('#E6F1FB',R.run,'En curso, no cuentan')}
+          </div>
+        </Card>
+        <Card title={`Cumplimiento por ${porMes?'mes':'semana'}`}>
+          {Object.keys(g).length===0?<p style={{fontSize:13,color:'var(--text3)'}}>Sin OT preventivas en el periodo.</p>:
+          <div style={{display:'flex',flexDirection:'column',gap:8}}>{Object.keys(g).sort().map(k=>{const r=resumen(g[k]),b=r.base||1
+            return <div key={k} style={{display:'grid',gridTemplateColumns:'80px 1fr 48px',gap:10,alignItems:'center',fontSize:13}}>
+              <span>{porMes?MES[+k.slice(5,7)-1]+' '+k.slice(2,4):'sem '+fD(k).slice(0,5)}</span>
+              <div title={`${r.ok} a tiempo · ${r.late} con atraso · ${r.miss} incumplidas · ${r.run} en curso`} style={{display:'flex',height:20,borderRadius:5,overflow:'hidden',background:'var(--bg2)'}}>
+                {r.base>0&&<><i style={{width:r.ok/b*100+'%',background:'#1D9E75'}}/><i style={{width:r.late/b*100+'%',background:'#E3A23B'}}/><i style={{width:r.miss/b*100+'%',background:'#D9534F'}}/></>}</div>
+              <strong style={{textAlign:'right'}}>{fmtPct(r.pct)}</strong></div>})}</div>}
+          <div style={{display:'flex',gap:14,flexWrap:'wrap',fontSize:12,color:'var(--text2)',marginTop:10}}>{[['A tiempo','#1D9E75'],['Con atraso','#E3A23B'],['No realizado o vencido sin terminar','#D9534F']].map(([l,c])=><span key={l}><i style={{display:'inline-block',width:10,height:10,borderRadius:3,background:c,marginRight:5}}/>{l}</span>)}</div>
+        </Card>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:14,marginBottom:14}}>
+        <Card title="Servicio por horas (OT de servicio terminadas)">
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+            {kpi('#E6F1FB',S.length,'Servicios terminados')}{kpi('#E1F5EE',`${dentro.length} · ${fmtPct(conRef.length?dentro.length/conRef.length:null)}`,'Dentro del intervalo')}
+            {kpi('#FAEEDA',fuera.length,'Se pasaron de las horas objetivo')}{kpi('#FCEBEB',promF!=null?fmtN(promF)+' h':'—','Promedio pasado (los tardíos)')}
+          </div>
+          <p style={{fontSize:12,color:'var(--text3)',margin:'10px 0 0'}}>Horas objetivo = servicio anterior de la unidad (o el "Último servicio" capturado) + su intervalo.{S.length>conRef.length?` ${S.length-conRef.length} servicio(s) sin referencia anterior no entran en el %.`:''}</p>
+        </Card>
+        <Card title="Por campo">
+          {ar.length===0?<p style={{fontSize:13,color:'var(--text3)'}}>Sin datos.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}>
+            <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}><th style={th}>Campo</th><th style={{...th,textAlign:'right'}}>Programadas</th><th style={{...th,textAlign:'right'}}>A tiempo</th><th style={{...th,textAlign:'right'}}>Incumplidas</th><th style={{...th,textAlign:'right'}}>Cumplimiento</th></tr></thead>
+            <tbody>{ar.map(([a,r])=><tr key={a} style={{borderBottom:'0.5px solid var(--border)'}}><td style={td}>{a}</td><td style={{...td,textAlign:'right'}}>{r.total}</td><td style={{...td,textAlign:'right'}}>{r.ok}</td><td style={{...td,textAlign:'right'}}>{r.miss}</td><td style={{...td,textAlign:'right',fontWeight:700,color:colPct(r.pct)}}>{fmtPct(r.pct)}</td></tr>)}</tbody></table></div>}
+        </Card>
+      </div>
+      <Card title={`Detalle de OT preventivas (${det.length})`}>
+        {det.length===0?<EmptyState msg="Sin OT preventivas con esos filtros."/>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
+          <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['OT','Unidad','Campo','Trabajo','Programada','Terminada','Resultado','Horas objetivo / real'].map(h=><th key={h} style={h.startsWith('Horas')?{...th,textAlign:'right'}:th}>{h}</th>)}</tr></thead>
+          <tbody>{det.map(o=>{const c=clasif(o),[bc,bl]=BD[c],f=finD(o),x=objDe[o.id]
+            return <tr key={o.id} onClick={()=>setDetalleId(o.id)} style={{borderBottom:'0.5px solid var(--border)',cursor:'pointer'}}>
+              <td style={{...td,fontWeight:600}}>{folioOT(o.id)}</td><td style={td}>{o.tractor_id}</td><td style={td}>{tmap[o.tractor_id]?.campo||'—'}</td><td style={td}>{o.descripcion}</td>
+              <td style={{...td,whiteSpace:'nowrap'}}>{fD(o.fecha)}</td><td style={{...td,whiteSpace:'nowrap'}}>{fD(f)}</td>
+              <td style={td}><Badge color={bc}>{bl}{c==='late'&&f?` (${dd(o.fecha,f)} d)`:o.estado==='No realizado'?' · no realizado':''}</Badge></td>
+              <td style={{...td,textAlign:'right',whiteSpace:'nowrap'}}>{x?<>{x.obj!=null?fmtN(x.obj):'—'} / <span style={{color:x.obj!=null&&x.km>x.obj?'#A32D2D':'inherit'}}>{fmtN(x.km)}</span></>:'—'}</td></tr>})}</tbody></table></div>}
+      </Card>
+      <div style={{marginTop:14}}><Card title="Cómo se calcula">
+        <p style={{fontSize:12,color:'var(--text2)',margin:'0 0 6px'}}><strong>Entran</strong> las OT de tipo Preventivo cuya fecha programada cae en el periodo (no las que siguen en espera de refacciones).</p>
+        <p style={{fontSize:12,color:'var(--text2)',margin:'0 0 6px'}}><strong>A tiempo:</strong> terminada el día programado o antes. <strong>Con atraso:</strong> terminada después. <strong>Incumplida:</strong> marcada "No realizado", o la fecha ya pasó y sigue abierta. <strong>En curso:</strong> programada para hoy o después y aún abierta; no cuenta.</p>
+        <p style={{fontSize:12,color:'var(--text2)',margin:0}}><strong>Cumplimiento a tiempo</strong> = a tiempo ÷ (programadas − en curso). Se compara contra el periodo anterior de la misma duración. Si una OT se reprograma, cuenta la fecha programada actual.</p>
+      </Card></div>
+      </>}
+    </div>
+  }
+
   const viewServicios=()=>{
     const filas=calcServicios(tractores,diesel,ordenes).sort((a,b)=>b.desde-a.desde)
     const venc=filas.filter(x=>x.estado==='Vencido'), prox=filas.filter(x=>x.estado==='Próximo')
@@ -2617,7 +2728,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     </div>
   }
 
-  const body={prog:viewProg,espera:()=><EsperaRefacciones ordenes={ordenes} setOrdenes={setOrdenes} mecanicos={mecanicos} tractores={tractores} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk}/>,mis:viewMis,servicios:viewServicios,avances:viewAvances,mtbf:viewMtbf,paros:viewParos,desemp:viewDesemp}[tabAct]()
+  const body={prog:viewProg,espera:()=><EsperaRefacciones ordenes={ordenes} setOrdenes={setOrdenes} mecanicos={mecanicos} tractores={tractores} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk}/>,mis:viewMis,servicios:viewServicios,cumpl:viewCumpl,avances:viewAvances,mtbf:viewMtbf,paros:viewParos,desemp:viewDesemp}[tabAct]()
   return <div>
     <h2 style={{fontSize:18,fontWeight:600,margin:'0 0 12px'}}>🛠️ Programación Taller</h2>
     {!tablasOk&&<AvisoMigracion/>}
