@@ -2175,7 +2175,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   const badgeEstado=e=>e==='Terminado'?'success':e==='En proceso'?'warning':e==='No realizado'?'danger':'info'
 
   const eliminarOT=async o=>{
-    if(rol!=='admin'){alert('Solo el administrador puede eliminar una OT');return}
+    if(!puedeProg){alert('No tienes permiso para eliminar una OT');return}
     if(o.estado==='Terminado'){alert('Una OT terminada no se puede eliminar: ya forma parte del historial y de Mantenimiento.');return}
     if(avances.some(a=>a.ot_id===o.id)){alert('Esta OT ya tiene avances capturados; no se puede eliminar. Márcala como "No realizado" para conservar el historial.');return}
     if(mtto.some(m=>m.ot_id===o.id)){alert('Esta OT ya tiene un registro en Mantenimiento; no se puede eliminar.');return}
@@ -2189,6 +2189,16 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     if(error){alert('Error: '+error.message);return false}
     setOrdenes(os=>os.map(o=>o.id===id?{...o,...(data&&data[0]?data[0]:patch)}:o))
     return true
+  }
+  const [editOT,setEditOT]=useState(null)
+  const abrirEdicion=o=>setEditOT({id:o.id,descripcion:o.descripcion||'',tipo:o.tipo,horas_estimadas:o.horas_estimadas??'',fecha:o.fecha||'',mecanico_id:o.mecanico_id||''})
+  const guardarEdicion=async()=>{
+    const e=editOT
+    if(!e.descripcion.trim()){alert('Escribe la descripción');return}
+    const patch={descripcion:e.descripcion.trim(),tipo:e.tipo,horas_estimadas:e.horas_estimadas===''?null:Number(e.horas_estimadas)}
+    if(e.fecha)patch.fecha=e.fecha
+    if(e.mecanico_id)patch.mecanico_id=Number(e.mecanico_id)
+    if(await actualizarOT(e.id,patch))setEditOT(null)
   }
   const iniciar=async id=>{
     const o=ordenes.find(x=>x.id===id)
@@ -2789,10 +2799,22 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         </div>
       </div>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16,flexWrap:'wrap'}}>
-        {rol==='admin'&&<Btn small outline color="#A32D2D" onClick={()=>eliminarOT(detalle)}>🗑️ Eliminar OT</Btn>}
+        {puedeProg&&<Btn small outline color="#378ADD" onClick={()=>abrirEdicion(detalle)}>✏️ Editar OT</Btn>}
+        {puedeProg&&<Btn small outline color="#A32D2D" onClick={()=>eliminarOT(detalle)}>🗑️ Eliminar OT</Btn>}
         <Btn small outline color="#378ADD" onClick={()=>setPrintId(detalle.id)}>🖨️ Imprimir OT</Btn>
         {puedeTrabajar(detalle)&&(detalle.estado==='En proceso'?<Btn onClick={()=>abrirTerminar(detalle.id)}>Terminar trabajo</Btn>:<Btn onClick={()=>iniciar(detalle.id)}>Iniciar trabajo</Btn>)}
       </div>
+    </Modal>}
+
+    {editOT&&<Modal title={`Editar ${folioOT(editOT.id)}`} onClose={()=>setEditOT(null)}>
+      <Field label="Descripción del trabajo"><textarea value={editOT.descripcion} onChange={e=>setEditOT(x=>({...x,descripcion:e.target.value}))} style={{width:'100%',minHeight:60}}/></Field>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+        <Field label="Tipo"><select value={editOT.tipo} onChange={e=>setEditOT(x=>({...x,tipo:e.target.value}))}><option>Correctivo</option><option>Preventivo</option></select></Field>
+        <Field label="Horas estimadas"><input type="number" min="0" step="0.5" value={editOT.horas_estimadas} onChange={e=>setEditOT(x=>({...x,horas_estimadas:e.target.value}))}/></Field>
+        <Field label="Fecha programada"><input type="date" value={editOT.fecha} onChange={e=>setEditOT(x=>({...x,fecha:e.target.value}))}/></Field>
+        <Field label="Mecánico"><select value={editOT.mecanico_id} onChange={e=>setEditOT(x=>({...x,mecanico_id:e.target.value}))}>{mecsActivos.map(m=><option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Field>
+      </div>
+      <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}><Btn outline color="#888" onClick={()=>setEditOT(null)}>Cancelar</Btn><Btn onClick={guardarEdicion}>Guardar cambios</Btn></div>
     </Modal>}
 
     {finId&&<Modal title="Terminar trabajo" onClose={()=>setFinId(null)}>
