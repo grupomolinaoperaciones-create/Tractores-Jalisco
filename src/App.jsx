@@ -2190,6 +2190,57 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     setOrdenes(os=>os.map(o=>o.id===id?{...o,...(data&&data[0]?data[0]:patch)}:o))
     return true
   }
+
+  /* ── NIP dinámico: el administrador lo genera, el programador lo usa para editar o eliminar una OT ── */
+  const [nipModal,setNipModal]=useState(null) // {accion:'editar'|'eliminar', ot}
+  const [nipIn,setNipIn]=useState('')
+  const [nipGen,setNipGen]=useState(null) // {ot_id,nip,expira}
+  const [editOT,setEditOT]=useState(null)
+  const [nipBusy,setNipBusy]=useState(false)
+  const NIP_MIN=10
+  const generarNIP=async o=>{
+    if(rol!=='admin'){alert('Solo el administrador genera NIP');return}
+    const nip=String(Math.floor(100000+Math.random()*900000))
+    const expira=new Date(Date.now()+NIP_MIN*60000).toISOString()
+    const {error}=await supabase.from('nips_ot').insert([{ot_id:o.id,nip,expira,usado:false,creado_por:nombre}])
+    if(error){alert('Error: '+error.message+'\n¿Ya corriste el SQL de nips_ot?');return}
+    setNipGen({ot_id:o.id,nip,expira})
+  }
+  const pedirNIP=(accion,o)=>{setNipIn('');setNipModal({accion,ot:o})}
+  const confirmarNIP=async()=>{
+    const {accion,ot}=nipModal
+    if(!/^\d{6}$/.test(nipIn.trim())){alert('El NIP tiene 6 dígitos');return}
+    setNipBusy(true)
+    const {data,error}=await supabase.from('nips_ot').select('*').eq('ot_id',ot.id)
+    if(error){setNipBusy(false);alert('Error: '+error.message);return}
+    const ok=(data||[]).filter(r=>!r.usado&&r.nip===nipIn.trim()&&new Date(r.expira)>new Date()).sort((a,b)=>a.expira<b.expira?1:-1)[0]
+    if(!ok){setNipBusy(false);alert('NIP incorrecto, vencido o ya utilizado. Pídele al administrador uno nuevo.');return}
+    const {error:e2}=await supabase.from('nips_ot').update({usado:true,usado_por:nombre,usado_en:new Date().toISOString(),accion}).eq('id',ok.id)
+    setNipBusy(false)
+    if(e2){alert('Error: '+e2.message);return}
+    setNipModal(null)
+    if(accion==='editar')setEditOT({id:ot.id,descripcion:ot.descripcion||'',tipo:ot.tipo,horas_estimadas:ot.horas_estimadas??'',fecha:ot.fecha||'',mecanico_id:ot.mecanico_id||''})
+    else await borrarOT(ot,true)
+  }
+  const borrarOT=async(o,conNip)=>{
+    const avs=avances.filter(a=>a.ot_id===o.id),mts=mtto.filter(m=>m.ot_id===o.id)
+    const extra=(avs.length||mts.length||o.estado==='Terminado')?`\n\nSe eliminará también: ${avs.length} avance(s) y ${mts.length} registro(s) de Mantenimiento ligados a esta OT.`:''
+    if(!confirm(`¿Eliminar definitivamente la ${folioOT(o.id)} (${o.tractor_id})? Esta acción no se puede deshacer.${extra}`))return
+    if(avs.length){const {error}=await supabase.from('avances_ot').delete().eq('ot_id',o.id);if(error){alert('Error: '+error.message);return}}
+    if(mts.length){const {error}=await supabase.from('mantenimientos').delete().eq('ot_id',o.id);if(error){alert('Error: '+error.message);return}}
+    const {error}=await supabase.from('ordenes_trabajo').delete().eq('id',o.id)
+    if(error){alert('Error: '+error.message);return}
+    setOrdenes(os=>os.filter(x=>x.id!==o.id));if(setAvances)setAvances(a=>a.filter(x=>x.ot_id!==o.id));if(setMtto)setMtto(m=>m.filter(x=>x.ot_id!==o.id))
+    setDetalleId(null)
+  }
+  const guardarEdicion=async()=>{
+    const e=editOT
+    if(!e.descripcion.trim()){alert('Escribe la descripción');return}
+    const patch={descripcion:e.descripcion.trim(),tipo:e.tipo,horas_estimadas:e.horas_estimadas===''?null:Number(e.horas_estimadas)}
+    if(e.fecha)patch.fecha=e.fecha
+    if(e.mecanico_id)patch.mecanico_id=Number(e.mecanico_id)
+    if(await actualizarOT(e.id,patch))setEditOT(null)
+  }
   const iniciar=async id=>{
     const o=ordenes.find(x=>x.id===id)
     if(o&&o.requiere_refacciones&&!o.fecha_llegada){alert('Esta OT espera refacciones. Registra la llegada de refacciones al taller antes de iniciar el trabajo.');return}
@@ -2789,10 +2840,37 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         </div>
       </div>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16,flexWrap:'wrap'}}>
+        {rol==='admin'&&<Btn small outline color="#534AB7" onClick={()=>generarNIP(detalle)}>🔑 Generar NIP para programador</Btn>}
+        {rol==='admin'&&<Btn small outline color="#378ADD" onClick={()=>setEditOT({id:detalle.id,descripcion:detalle.descripcion||'',tipo:detalle.tipo,horas_estimadas:detalle.horas_estimadas??'',fecha:detalle.fecha||'',mecanico_id:detalle.mecanico_id||''})}>✏️ Editar OT</Btn>}
+        {rol==='programador'&&<Btn small outline color="#378ADD" onClick={()=>pedirNIP('editar',detalle)}>✏️ Editar OT 🔒</Btn>}
         {rol==='admin'&&<Btn small outline color="#A32D2D" onClick={()=>eliminarOT(detalle)}>🗑️ Eliminar OT</Btn>}
+        {rol==='programador'&&<Btn small outline color="#A32D2D" onClick={()=>pedirNIP('eliminar',detalle)}>🗑️ Eliminar OT 🔒</Btn>}
         <Btn small outline color="#378ADD" onClick={()=>setPrintId(detalle.id)}>🖨️ Imprimir OT</Btn>
         {puedeTrabajar(detalle)&&(detalle.estado==='En proceso'?<Btn onClick={()=>abrirTerminar(detalle.id)}>Terminar trabajo</Btn>:<Btn onClick={()=>iniciar(detalle.id)}>Iniciar trabajo</Btn>)}
       </div>
+    </Modal>}
+
+    {nipGen&&<Modal title="NIP generado" onClose={()=>setNipGen(null)}>
+      <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 10px'}}>{folioOT(nipGen.ot_id)} · Dáselo al programador. Sirve una sola vez, solo para esta OT, y vence a las {new Date(nipGen.expira).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})} ({NIP_MIN} min).</p>
+      <div style={{fontSize:38,fontWeight:700,letterSpacing:10,textAlign:'center',padding:'14px 0',background:'var(--bg)',borderRadius:10,border:'0.5px solid var(--border)'}}>{nipGen.nip}</div>
+      <div style={{display:'flex',justifyContent:'flex-end',marginTop:14}}><Btn onClick={()=>setNipGen(null)}>Listo</Btn></div>
+    </Modal>}
+
+    {nipModal&&<Modal title={nipModal.accion==='eliminar'?'Eliminar OT · NIP del administrador':'Editar OT · NIP del administrador'} onClose={()=>setNipModal(null)}>
+      <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 10px'}}>{folioOT(nipModal.ot.id)} · {nipModal.ot.tractor_id}. Pide al administrador que genere un NIP para esta OT.</p>
+      <Field label="NIP de 6 dígitos"><input inputMode="numeric" maxLength={6} value={nipIn} onChange={e=>setNipIn(e.target.value.replace(/\D/g,''))} autoFocus style={{fontSize:22,letterSpacing:6,textAlign:'center'}}/></Field>
+      <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><Btn outline color="#888" onClick={()=>setNipModal(null)}>Cancelar</Btn><Btn onClick={confirmarNIP} disabled={nipBusy||nipIn.length!==6}>{nipBusy?'Validando...':'Validar NIP'}</Btn></div>
+    </Modal>}
+
+    {editOT&&<Modal title={`Editar ${folioOT(editOT.id)}`} onClose={()=>setEditOT(null)}>
+      <Field label="Descripción del trabajo"><textarea value={editOT.descripcion} onChange={e=>setEditOT(x=>({...x,descripcion:e.target.value}))} style={{width:'100%',minHeight:60}}/></Field>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+        <Field label="Tipo"><select value={editOT.tipo} onChange={e=>setEditOT(x=>({...x,tipo:e.target.value}))}><option>Correctivo</option><option>Preventivo</option></select></Field>
+        <Field label="Horas estimadas"><input type="number" min="0" step="0.5" value={editOT.horas_estimadas} onChange={e=>setEditOT(x=>({...x,horas_estimadas:e.target.value}))}/></Field>
+        <Field label="Fecha programada"><input type="date" value={editOT.fecha} onChange={e=>setEditOT(x=>({...x,fecha:e.target.value}))}/></Field>
+        <Field label="Mecánico"><select value={editOT.mecanico_id} onChange={e=>setEditOT(x=>({...x,mecanico_id:e.target.value}))}>{mecsActivos.map(m=><option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Field>
+      </div>
+      <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}><Btn outline color="#888" onClick={()=>setEditOT(null)}>Cancelar</Btn><Btn onClick={guardarEdicion}>Guardar cambios</Btn></div>
     </Modal>}
 
     {finId&&<Modal title="Terminar trabajo" onClose={()=>setFinId(null)}>
