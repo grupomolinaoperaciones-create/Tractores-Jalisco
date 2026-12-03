@@ -177,7 +177,179 @@ function chequeoHoro(id,val,fecha,diesel,tractores){
   if(v-ult>lim)return{tipo:'salto',msg:`El horómetro ${v} sube ${Math.round((v-ult)*10)/10} h desde la última lectura de ${id}: ${ult} h${ref}. Es más de lo normal para ${dias} día${dias===1?'':'s'}; revisa que no esté mal capturado.`}
   return null
 }
-function Dashboard({diesel,tractores,mtto,ordenes=[]}){
+/* ── Resumen ejecutivo semanal / mensual ── */
+function ResumenEjecutivo({diesel,tractores,ordenes,mtto,presupuestos}){
+  const [modo,setModo]=useState('semana')
+  const [off,setOff]=useState(0)            // 0 = periodo en curso, -1 = anterior…
+  const [verTexto,setVerTexto]=useState(false)
+  const hoyD=new Date()
+  const rango=(m,o)=>{
+    if(m==='semana'){const lun=addDaysD(mondayOfD(hoyD),7*o);return{d:isoDate(lun),h:isoDate(addDaysD(lun,6))}}
+    const b=new Date(hoyD.getFullYear(),hoyD.getMonth()+o,1,12);return{d:isoDate(b),h:isoDate(new Date(b.getFullYear(),b.getMonth()+1,0,12))}
+  }
+  const R=rango(modo,off), P=rango(modo,off-1)
+  const fD=f=>f?f.slice(8,10)+'/'+f.slice(5,7):'—'
+  const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
+  const etiqueta=modo==='semana'?`Semana del ${fD(R.d)} al ${fD(R.h)} de ${R.h.slice(0,4)}`:`${MESES[+R.d.slice(5,7)-1][0].toUpperCase()+MESES[+R.d.slice(5,7)-1].slice(1)} ${R.d.slice(0,4)}`
+  const enCurso=R.h>=isoDate(hoyD)
+  const inR=(f,r)=>f&&f>=r.d&&f<=r.h
+  const finD=o=>o.fin?isoDate(new Date(o.fin)):null
+  const calc=r=>{
+    const dz=diesel.filter(x=>inR(x.fecha,r))
+    const litros=dz.reduce((s,x)=>s+Number(x.litros||0),0), horas=dz.reduce((s,x)=>s+Number(x.horas||0),0)
+    const term=ordenes.filter(o=>o.estado==='Terminado'&&inR(finD(o)||o.fecha,r))
+    const corrT=ordenes.filter(o=>o.tipo==='Correctivo'&&o.estado==='Terminado'&&inR(o.fecha,r))
+    const nF=corrT.length, rep=corrT.reduce((s,o)=>s+Number(o.horas_reales||0),0)
+    const mtbf=nF&&horas>0?horas/nF:null, mttr=nF?rep/nF:null
+    const pv=ordenes.filter(o=>o.tipo==='Preventivo'&&o.fecha&&inR(o.fecha,r)&&o.estado!==ESPERA)
+    const hoyS=isoDate(new Date())
+    let ok=0,late=0,miss=0
+    pv.forEach(o=>{if(o.estado==='Terminado'){const f=finD(o);(f&&f<=o.fecha)?ok++:late++}else if(o.estado==='No realizado'||o.fecha<hoyS)miss++})
+    const base=ok+late+miss
+    const conParo=ordenes.filter(o=>o.tipo==='Correctivo'&&o.estado==='Terminado'&&o.fecha_paro&&inR(finD(o),r))
+    const diasParo=conParo.length?conParo.reduce((s,o)=>s+(new Date(o.fin)-new Date(o.fecha_paro))/DIA,0)/conParo.length:null
+    const costo=mtto.filter(m=>inR(m.fecha,r)).reduce((s,m)=>s+Number(m.mano_obra||0)+Number(m.refacciones||0),0)
+    return{litros,horas,lth:horas>0?litros/horas:null,term:term.length,termC:term.filter(o=>o.tipo==='Correctivo').length,termP:term.filter(o=>o.tipo==='Preventivo').length,
+      fallas:ordenes.filter(o=>o.tipo==='Correctivo'&&o.fecha_paro&&inR(o.fecha_paro.slice(0,10),r)).length,nF,mtbf,mttr,disp:mtbf!=null?mtbf/(mtbf+mttr):null,
+      progP:pv.length,okP:ok,lateP:late,missP:miss,cumpl:base?ok/base:null,diasParo,costo}
+  }
+  const A=calc(R), B=calc(P)
+  // presupuesto del mes de fin del periodo
+  const mesP=R.h.slice(0,7)
+  const presMes=presupuestos.filter(p=>p.mes===mesP).reduce((s,p)=>s+Number(p.litros_asignados||0),0)
+  const consMes=diesel.filter(x=>x.fecha?.startsWith(mesP)).reduce((s,x)=>s+Number(x.litros||0),0)
+  const excedidos=presupuestos.filter(p=>p.mes===mesP).filter(p=>diesel.filter(x=>x.tractor_id===p.tractor_id&&x.fecha?.startsWith(mesP)).reduce((s,x)=>s+Number(x.litros||0),0)>Number(p.litros_asignados||0)).map(p=>p.tractor_id)
+  // paros vigentes hoy
+  const NOW=Date.now()
+  const parados=ordenes.filter(o=>o.tipo==='Correctivo'&&o.fecha_paro&&o.estado!=='Terminado'&&o.estado!=='No realizado').map(o=>({o,dias:(NOW-new Date(o.fecha_paro))/DIA})).sort((a,b)=>b.dias-a.dias)
+  const espera=ordenes.filter(o=>o.estado===ESPERA)
+  const serv=calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente')
+  const venc=serv.filter(x=>x.estado==='Vencido'), prox=serv.filter(x=>x.estado==='Próximo'), sinOT=serv.filter(x=>!x.ot)
+  // causas de falla del periodo
+  const causas={};ordenes.filter(o=>o.tipo==='Correctivo'&&o.fecha_paro&&inR(o.fecha_paro.slice(0,10),R)).forEach(o=>{const k=o.causa||'Sin determinar';causas[k]=(causas[k]||0)+1})
+  const causasL=Object.entries(causas).sort((a,b)=>b[1]-a[1])
+  // costo por tractor
+  const ct={};mtto.filter(m=>inR(m.fecha,R)).forEach(m=>{ct[m.tractor_id]=(ct[m.tractor_id]||0)+Number(m.mano_obra||0)+Number(m.refacciones||0)})
+  const ctL=Object.entries(ct).sort((a,b)=>b[1]-a[1]).slice(0,5)
+  // Top 10 rendimientos por tractor (lts/hr; menos es mejor). Solo tractores con al menos 10 h en el periodo
+  const rt={};diesel.filter(x=>inR(x.fecha,R)).forEach(x=>{const k=x.tractor_id;rt[k]=rt[k]||{l:0,h:0};rt[k].l+=Number(x.litros||0);rt[k].h+=Number(x.horas||0)})
+  const rend=Object.entries(rt).filter(([,v])=>v.h>=10).map(([id,v])=>({id,lth:v.l/v.h,h:v.h,l:v.l})).sort((a,b)=>a.lth-b.lth)
+  const mejores=rend.slice(0,10), peores=[...rend].reverse().slice(0,10)
+  const $=v=>'$'+Math.round(v).toLocaleString('es-MX')
+  const n0=v=>Math.round(v).toLocaleString('es-MX')
+  const pct=(a,b)=>a==null||b==null||!b?null:(a-b)/b
+  // Puntos de atención (prioridad)
+  const pts=[]
+  if(venc.length)pts.push({c:'#A32D2D',t:`${venc.length} tractor${venc.length===1?'':'es'} con servicio preventivo VENCIDO (${venc.map(x=>x.t.id).join(', ')})${sinOT.filter(x=>x.estado==='Vencido').length?`; ${sinOT.filter(x=>x.estado==='Vencido').length} sin OT programada`:''}.`})
+  if(prox.length)pts.push({c:'#BA7517',t:`${prox.length} más están próximos al servicio (${prox.slice(0,6).map(x=>x.t.id).join(', ')}${prox.length>6?'…':''}).`})
+  if(parados.length){const l=parados[0];pts.push({c:l.dias>15?'#A32D2D':'#BA7517',t:`${parados.length} tractor${parados.length===1?'':'es'} parado${parados.length===1?'':'s'} por falla. El más antiguo: ${l.o.tractor_id}, ${Math.round(l.dias)} días (${l.o.estado}).`})}
+  if(espera.length){const ant=espera.map(o=>o.fecha_paro?(NOW-new Date(o.fecha_paro))/DIA:0).sort((a,b)=>b-a)[0];pts.push({c:'#BA7517',t:`${espera.length} OT en espera de refacciones; la más antigua lleva ${Math.round(ant)} días parada.`})}
+  if(A.cumpl!=null&&A.cumpl<.85)pts.push({c:A.cumpl<.7?'#A32D2D':'#BA7517',t:`Cumplimiento de preventivos: ${fmtPct(A.cumpl)} (${A.okP} de ${A.okP+A.lateP+A.missP} a tiempo).`})
+  if(excedidos.length)pts.push({c:'#A32D2D',t:`${excedidos.length} tractor${excedidos.length===1?'':'es'} excedieron su presupuesto de diésel del mes (${excedidos.join(', ')}).`})
+  const dC=pct(A.costo,B.costo);if(dC!=null&&dC>.2&&A.costo>0)pts.push({c:'#BA7517',t:`El costo de mantenimiento subió ${Math.round(dC*100)}% contra el periodo anterior (${$(A.costo)} vs ${$(B.costo)}).`})
+  if(causasL.length&&causasL[0][0]!=='Sin determinar')pts.push({c:'#534AB7',t:`Causa principal de las fallas: ${causasL[0][0]} (${causasL[0][1]} de ${A.fallas}).`})
+  const dL=pct(A.lth,B.lth);if(dL!=null&&Math.abs(dL)>=.05)pts.push({c:dL>0?'#0F6E56':'#BA7517',t:`Rendimiento de diésel ${dL>0?'mejoró':'bajó'} ${Math.round(Math.abs(dL)*100)}% (${A.lth.toFixed(1)} vs ${B.lth.toFixed(1)} lts/hr).`})
+  if(!pts.length)pts.push({c:'#0F6E56',t:'Sin alertas relevantes en el periodo.'})
+  const delta=(a,b,buenoSube=true,fmt=v=>n0(v),esPts=false)=>{
+    if(a==null||b==null)return <span style={{fontSize:11,color:'var(--text3)'}}>sin periodo anterior</span>
+    const d=esPts?(a-b)*100:a-b;if(Math.abs(d)<(esPts?0.5:1e-9))return <span style={{fontSize:11,color:'var(--text3)'}}>= igual que antes</span>
+    const bien=(d>0)===buenoSube
+    return <span style={{fontSize:11,fontWeight:600,color:bien?'#0F6E56':'#A32D2D'}}>{d>0?'▲':'▼'} {esPts?Math.round(Math.abs(d))+' pts':fmt(Math.abs(d))} <span style={{fontWeight:400,color:'var(--text3)'}}>vs periodo anterior</span></span>
+  }
+  const K=({l,v,s,d,c='#1D9E75'})=><div style={{flex:'1 1 170px',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:12,padding:'12px 14px',minWidth:160}}>
+    <div style={{fontSize:12,color:'var(--text2)'}}>{l}</div><div style={{fontSize:26,fontWeight:700,color:c,lineHeight:1.2,margin:'2px 0'}}>{v}</div>
+    <div style={{fontSize:11,color:'var(--text3)'}}>{s}</div><div style={{marginTop:3}}>{d}</div></div>
+  const Sec=({t,children})=><div style={{marginBottom:18}}><h3 style={{fontSize:14,margin:'0 0 8px',color:'var(--text2)',textTransform:'uppercase',letterSpacing:.4}}>{t}</h3>{children}</div>
+  const texto=[`RESUMEN EJECUTIVO · ${etiqueta}${enCurso?' (periodo en curso)':''}`,'',
+    'LO MÁS IMPORTANTE',...pts.map(p=>'• '+p.t),'',
+    'COMBUSTIBLE',`• Litros: ${n0(A.litros)} (${B.litros?(A.litros>=B.litros?'+':'')+Math.round(pct(A.litros,B.litros)*100)+'% vs anterior':'sin anterior'})`,`• Horas trabajadas: ${n0(A.horas)} · Rendimiento: ${A.lth!=null?A.lth.toFixed(1):'—'} lts/hr`,presMes?`• Presupuesto del mes: ${Math.round(consMes/presMes*100)}% consumido (${n0(consMes)} de ${n0(presMes)} lts)`:'',
+    '','TALLER',`• OT terminadas: ${A.term} (${A.termP} preventivas, ${A.termC} correctivas)`,`• Fallas reportadas: ${A.fallas}`,`• Cumplimiento de preventivos: ${fmtPct(A.cumpl)}`,`• MTBF: ${fmtHrs(A.mtbf)} · MTTR: ${fmtHrs(A.mttr)} · Disponibilidad: ${fmtPct(A.disp)}`,`• Tractores parados hoy: ${parados.length} · OT en espera de refacciones: ${espera.length}`,
+    '','MANTENIMIENTO',`• Costo del periodo: ${$(A.costo)} (anterior: ${$(B.costo)})`,`• Servicios de 400 h: ${venc.length} vencidos, ${prox.length} próximos`].filter(x=>x!==''||true).join('\n')
+  const th={padding:'8px 10px',textAlign:'left',fontWeight:500,color:'var(--text2)',fontSize:12,whiteSpace:'nowrap'}, td={padding:'7px 10px',fontSize:13}
+  const btn=a=>({padding:'6px 14px',borderRadius:8,cursor:'pointer',fontSize:13,border:a?'1.5px solid #1D9E75':'0.5px solid var(--border)',background:a?'#E1F5EE':'transparent',color:a?'#0F6E56':'var(--text2)',fontWeight:a?600:400})
+  return <div>
+    <div className="no-print" style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginBottom:14}}>
+      <button style={btn(modo==='semana')} onClick={()=>{setModo('semana');setOff(0)}}>Semanal</button>
+      <button style={btn(modo==='mes')} onClick={()=>{setModo('mes');setOff(0)}}>Mensual</button>
+      <span style={{flex:1}}/>
+      <Btn small outline color="#888" onClick={()=>setOff(o=>o-1)}>◀ Anterior</Btn>
+      <Btn small outline color="#888" onClick={()=>setOff(o=>Math.min(0,o+1))}>Siguiente ▶</Btn>
+      <Btn small outline color="#534AB7" onClick={()=>setVerTexto(v=>!v)}>✉ Texto para enviar</Btn>
+      <Btn small outline color="#378ADD" onClick={()=>window.print()}>🖨️ Imprimir / PDF</Btn>
+    </div>
+    <div style={{background:'linear-gradient(135deg,#0F6E56,#378ADD)',color:'#fff',borderRadius:12,padding:'14px 18px',marginBottom:14}}>
+      <div style={{fontSize:20,fontWeight:700}}>{etiqueta}</div>
+      <div style={{fontSize:12,opacity:.9}}>FlotillaJAL · Tractores Jalisco · {enCurso?'periodo en curso (datos al día de hoy)':'periodo cerrado'} · se compara contra {modo==='semana'?'la semana':'el mes'} anterior</div>
+    </div>
+    {verTexto&&<div className="no-print" style={{marginBottom:14}}><textarea readOnly value={texto} onFocus={e=>e.target.select()} style={{width:'100%',height:260,fontFamily:'monospace',fontSize:12,padding:10}}/>
+      <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:6}}><span style={{fontSize:12,color:'var(--text3)',alignSelf:'center'}}>Selecciona todo y copia para pegarlo en WhatsApp o correo.</span>
+      <Btn small color="#1D9E75" onClick={()=>{try{navigator.clipboard.writeText(texto)}catch(e){};}}>Copiar</Btn></div></div>}
+    <Sec t="Lo más importante">
+      <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:12,padding:'6px 14px'}}>
+        {pts.map((p,i)=><div key={i} style={{display:'flex',gap:10,padding:'8px 0',borderBottom:i<pts.length-1?'0.5px solid var(--border)':'none',fontSize:14}}><span style={{width:10,height:10,borderRadius:5,background:p.c,marginTop:5,flexShrink:0}}/><span>{p.t}</span></div>)}
+      </div>
+    </Sec>
+    <Sec t="Combustible">
+      <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
+        <K l="Litros de diésel" v={n0(A.litros)} s="en el periodo" d={delta(A.litros,B.litros,false)} c="#1D9E75"/>
+        <K l="Horas trabajadas" v={n0(A.horas)} s="según horómetro" d={delta(A.horas,B.horas,true)} c="#378ADD"/>
+        <K l="Rendimiento" v={A.lth!=null?A.lth.toFixed(1):'—'} s="lts por hora (menos es mejor)" d={delta(A.lth,B.lth,false,v=>v.toFixed(1))} c="#D85A30"/>
+        <K l="Presupuesto del mes" v={presMes?Math.round(consMes/presMes*100)+'%':'—'} s={presMes?`${n0(consMes)} de ${n0(presMes)} lts`:'sin presupuesto capturado'} d={excedidos.length?<span style={{fontSize:11,fontWeight:600,color:'#A32D2D'}}>{excedidos.length} tractor(es) excedido(s)</span>:null} c={presMes&&consMes/presMes>1?'#A32D2D':'#534AB7'}/>
+      </div>
+    </Sec>
+    <Sec t="Taller y paros">
+      <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
+        <K l="OT terminadas" v={A.term} s={`${A.termP} preventivas · ${A.termC} correctivas`} d={delta(A.term,B.term,true)}/>
+        <K l="Fallas reportadas" v={A.fallas} s="OT correctivas con paro en el periodo" d={delta(A.fallas,B.fallas,false)} c="#D85A30"/>
+        <K l="Cumplimiento de preventivos" v={fmtPct(A.cumpl)} s={`${A.okP} a tiempo · ${A.lateP} con atraso · ${A.missP} incumplidas`} d={delta(A.cumpl,B.cumpl,true,null,true)} c={A.cumpl==null?'var(--text2)':A.cumpl<.7?'#A32D2D':A.cumpl<.85?'#BA7517':'#0F6E56'}/>
+        <K l="MTBF flota" v={fmtHrs(A.mtbf)} s="horas operadas entre fallas" d={delta(A.mtbf,B.mtbf,true,v=>v.toFixed(1)+' h')} c="#378ADD"/>
+        <K l="Disponibilidad" v={fmtPct(A.disp)} s={`MTTR ${fmtHrs(A.mttr)}`} d={delta(A.disp,B.disp,true,null,true)} c="#534AB7"/>
+        <K l="Días de paro por falla" v={A.diasParo!=null?A.diasParo.toFixed(1)+' d':'—'} s="promedio de las fallas resueltas" d={delta(A.diasParo,B.diasParo,false,v=>v.toFixed(1)+' d')} c="#D85A30"/>
+      </div>
+    </Sec>
+    <Sec t="Mantenimiento y servicios">
+      <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
+        <K l="Costo de mantenimiento" v={$(A.costo)} s="mano de obra + refacciones" d={delta(A.costo,B.costo,false,$)} c="#D4537E"/>
+        <K l="Servicios de 400 h vencidos" v={venc.length} s={`${prox.length} próximos · ${sinOT.length} sin OT`} d={null} c={venc.length?'#A32D2D':'#0F6E56'}/>
+        <K l="Tractores parados hoy" v={parados.length} s={`${espera.length} OT en espera de refacciones`} d={null} c={parados.length?'#A32D2D':'#0F6E56'}/>
+      </div>
+    </Sec>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))',gap:14,marginBottom:18}}>
+      <Card title={`Tractores parados hoy (${parados.length})`}>
+        {parados.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Ninguno.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['Tractor','Días','Estado','Causa','Req. / OC'].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
+          <tbody>{parados.slice(0,8).map(({o,dias})=><tr key={o.id} style={{borderBottom:'0.5px solid var(--border)'}}><td style={{...td,fontWeight:600}}>{o.tractor_id}</td><td style={{...td,fontWeight:700,color:dias>15?'#A32D2D':dias>7?'#BA7517':'inherit'}}>{Math.round(dias)} d</td><td style={td}>{o.estado}</td><td style={td}>{o.causa||'Sin determinar'}</td><td style={{...td,fontSize:12,color:'var(--text2)'}}>{o.requisicion_no||'—'} / {o.oc_no||'—'}</td></tr>)}</tbody></table></div>}
+      </Card>
+      <Card title="Fallas por causa en el periodo">
+        {causasL.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Sin fallas en el periodo.</p>:<div style={{display:'flex',flexDirection:'column',gap:8}}>{causasL.map(([k,v])=><div key={k} style={{display:'grid',gridTemplateColumns:'190px 1fr 28px',gap:8,alignItems:'center',fontSize:13}}><span>{k}</span><div style={{height:12,background:'var(--bg2)',borderRadius:6,overflow:'hidden'}}><div style={{width:v/causasL[0][1]*100+'%',height:'100%',background:k==='Mala operación'?'#D85A30':'#378ADD'}}/></div><strong>{v}</strong></div>)}</div>}
+      </Card>
+      <Card title="Mayor costo de mantenimiento">
+        {ctL.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Sin costos en el periodo.</p>:<div style={{display:'flex',flexDirection:'column',gap:8}}>{ctL.map(([k,v])=><div key={k} style={{display:'grid',gridTemplateColumns:'70px 1fr 90px',gap:8,alignItems:'center',fontSize:13}}><strong>{k}</strong><div style={{height:12,background:'var(--bg2)',borderRadius:6,overflow:'hidden'}}><div style={{width:v/ctL[0][1]*100+'%',height:'100%',background:'#D4537E'}}/></div><span style={{textAlign:'right'}}>{$(v)}</span></div>)}</div>}
+      </Card>
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))',gap:14,marginBottom:18}}>
+      {[['🏆 Top 10 mejores rendimientos',mejores,'#0F6E56'],['⚠️ Top 10 peores rendimientos',peores,'#A32D2D']].map(([t,L,col])=><Card key={t} title={t}>
+        {L.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Sin tractores con 10 h o más en el periodo.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['#','Tractor','Lts/hr','Horas','Litros'].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
+          <tbody>{L.map((r,i)=><tr key={r.id} style={{borderBottom:'0.5px solid var(--border)'}}><td style={{...td,color:'var(--text3)'}}>{i+1}</td><td style={{...td,fontWeight:600}}>{r.id}</td><td style={{...td,fontWeight:700,color:col}}>{r.lth.toFixed(1)}</td><td style={td}>{n0(r.h)}</td><td style={td}>{n0(r.l)}</td></tr>)}</tbody></table></div>}
+      </Card>)}
+    </div>
+    <p style={{fontSize:11,color:'var(--text3)'}}>Rendimiento = litros ÷ horas (menos es mejor); el Top 10 solo incluye tractores con 10 h o más en el periodo. MTBF = horas operadas ÷ fallas. Disponibilidad = MTBF ÷ (MTBF + MTTR). El cumplimiento de preventivos cuenta a tiempo ÷ (programadas − en curso). Las cifras se comparan contra el periodo inmediato anterior de la misma duración.</p>
+  </div>
+}
+
+
+function Dashboard({diesel,tractores,mtto,ordenes=[],presupuestos=[]}){
+  const [vista,setVista]=useState('general')
+  const tb=a=>({padding:'7px 16px',borderRadius:8,cursor:'pointer',fontSize:13,border:a?'1.5px solid #1D9E75':'0.5px solid var(--border)',background:a?'#E1F5EE':'transparent',color:a?'#0F6E56':'var(--text2)',fontWeight:a?600:400})
+  return <div>
+    <div className="no-print" style={{display:'flex',gap:8,marginBottom:16}}>
+      <button style={tb(vista==='general')} onClick={()=>setVista('general')}>📊 Dashboard general</button>
+      <button style={tb(vista==='resumen')} onClick={()=>setVista('resumen')}>🧾 Resumen ejecutivo</button>
+    </div>
+    {vista==='general'?<DashboardGeneral diesel={diesel} tractores={tractores} mtto={mtto} ordenes={ordenes}/>:<ResumenEjecutivo diesel={diesel} tractores={tractores} ordenes={ordenes} mtto={mtto} presupuestos={presupuestos}/>}
+  </div>
+}
+
+function DashboardGeneral({diesel,tractores,mtto,ordenes=[]}){
   const totalLts=diesel.reduce((s,r)=>s+Number(r.litros),0)
   const totalHrs=diesel.reduce((s,r)=>s+Number(r.horas||0),0)
   const totalHas=diesel.reduce((s,r)=>s+Number(r.hectareas||0),0)
@@ -3169,7 +3341,7 @@ export default function App(){
         </div>
       </div>
       <div style={{maxWidth:1200,margin:'0 auto',padding:'24px 20px'}}>
-        {page==='dashboard'      && <Dashboard diesel={diesel} tractores={tractores} mtto={mtto} ordenes={ordenes}/>}
+        {page==='dashboard'      && <Dashboard diesel={diesel} tractores={tractores} mtto={mtto} ordenes={ordenes} presupuestos={presupuestos}/>}
         {page==='diesel'         && <Diesel diesel={diesel} setDiesel={setDiesel} tractores={tractores} presupuestos={presupuestos} qrTractorId={qrTractorId} loading={loading} puedeEditar={puedeEditar&&rol!=='programador'} soloVale={rol==='consulta'} vales={vales} setVales={setVales} nombre={nombre} valeSel={valeSel} setValeSel={setValeSel} ordenes={ordenes}/>}
         {page==='vales'          && <Vales vales={vales} setVales={setVales} tractores={tractores} diesel={diesel} presupuestos={presupuestos} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} onEjecutar={id=>{setValeSel(id);setPage('diesel')}}/>}
         {page==='taller'         && <ProgramacionTaller setTractores={setTractores} mecanicos={mecanicos} setMecanicos={setMecanicos} ordenes={ordenes} setOrdenes={setOrdenes} avances={avancesOT} setAvances={setAvancesOT} tractores={tractores} diesel={diesel} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} mtto={mtto} setMtto={setMtto}/>}
