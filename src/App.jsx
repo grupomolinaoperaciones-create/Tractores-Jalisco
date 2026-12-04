@@ -2279,6 +2279,9 @@ function PanelParo({o,puedeProg,esAdmin,nombre,guardar}){
   </div>
 }
 
+/* Equipo de una OT: responsable (mecanico_id) + ayudantes (ayudantes_ids). Las horas se reparten en partes iguales. */
+const equipoOT=o=>[...new Set([o.mecanico_id,...(o.ayudantes_ids||[])].filter(Boolean))]
+const parteOT=(o,mid)=>{const eq=equipoOT(o),n=eq.length;return n>1&&eq.includes(mid)?{...o,horas_estimadas:Number(o.horas_estimadas||0)/n,horas_reales:o.horas_reales==null?null:Number(o.horas_reales)/n}:o}
 function perfOT(listAll,hoy){
   const list=listAll.filter(evaluable)
   const deb=list.filter(o=>o.fecha<hoy||o.estado==='Terminado')
@@ -2311,7 +2314,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   const [nuevoMec,setNuevoMec]=useState('')
   const [nuevoCosto,setNuevoCosto]=useState('')
   const [nuevoExt,setNuevoExt]=useState(false)
-  const FF0={mecanico_id:'',tractor_id:'',tipo:'Correctivo',fecha:'',descripcion:'',horas_estimadas:'2',requiere_refacciones:false,fecha_paro:'',causa:'Sin determinar',requisicion_no:'',oc_no:'',servicio_400:false}
+  const FF0={mecanico_id:'',ayudantes_ids:[],tractor_id:'',tipo:'Correctivo',fecha:'',descripcion:'',horas_estimadas:'2',requiere_refacciones:false,fecha_paro:'',causa:'Sin determinar',requisicion_no:'',oc_no:'',servicio_400:false}
   const [fForm,setFForm]=useState(FF0)
   const [horasReales,setHorasReales]=useState('')
   const [horoServ,setHoroServ]=useState('')
@@ -2322,6 +2325,8 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   const thisMon=mondayOfD(new Date())
   const mecNombre=id=>mecanicos.find(m=>m.id===id)?.nombre||'—'
   const mecsActivos=mecanicos.filter(m=>m.activo!==false)
+  const equipoTxt=o=>{const ay=(o.ayudantes_ids||[]).filter(x=>x!==o.mecanico_id);return mecNombre(o.mecanico_id)+(ay.length?' + '+ay.map(mecNombre).join(', '):'')}
+  const ayudantesSel=(value,onChange,resp)=>{const v=value||[];return <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{mecsActivos.filter(m=>String(m.id)!==String(resp)).map(m=>{const on=v.includes(m.id);return <button type="button" key={m.id} onClick={()=>onChange(on?v.filter(x=>x!==m.id):[...v,m.id])} style={{padding:'4px 10px',borderRadius:14,border:on?'1.5px solid #534AB7':'0.5px solid var(--border)',background:on?'#EEEDFE':'transparent',color:on?'#3C3489':'var(--text2)',fontSize:12,cursor:'pointer'}}>{on?'✓ ':''}{m.nombre}</button>})}</div>}
   const ordenesSemana=w=>{const a=isoDate(addDaysD(thisMon,w*7)),b=isoDate(addDaysD(thisMon,w*7+6));return ordenes.filter(o=>o.estado!==ESPERA&&o.fecha>=a&&o.fecha<=b)}
   /* Jornada 8 h/día (8:00–17:00 con 1 h de comida), lun–sáb: una OT larga se reparte en los días siguientes */
   const JORNADA=8
@@ -2330,13 +2335,16 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const nextHab=d=>{while(d.getDay()===0)d.setDate(d.getDate()+1);return d}
     const ots=ordenes.filter(o=>o.estado!==ESPERA&&o.fecha&&o.mecanico_id).slice().sort((x,y)=>x.fecha<y.fecha?-1:x.fecha>y.fecha?1:x.id-y.id)
     for(const o of ots){
-      let rest=Number(o.horas_estimadas)||1
-      const d=nextHab(new Date(o.fecha+'T12:00:00'))
-      let n=0, guard=0
-      while(rest>0.001&&guard++<60){
-        const k=o.mecanico_id+'|'+isoDate(d), libre=JORNADA-(uso[k]||0)
-        if(libre>0.001){const h=Math.min(libre,rest);uso[k]=(uso[k]||0)+h;rest-=h;n++;(out[k]=out[k]||[]).push({o,h,n})}
-        d.setDate(d.getDate()+1);nextHab(d)
+      const eq=equipoOT(o), total=Number(o.horas_estimadas)||1
+      for(const mid of eq){
+        let rest=total/eq.length
+        const d=nextHab(new Date(o.fecha+'T12:00:00'))
+        let n=0, guard=0
+        while(rest>0.001&&guard++<60){
+          const k=mid+'|'+isoDate(d), libre=JORNADA-(uso[k]||0)
+          if(libre>0.001){const h=Math.min(libre,rest);uso[k]=(uso[k]||0)+h;rest-=h;n++;(out[k]=out[k]||[]).push({o,h,n,ayuda:mid!==o.mecanico_id,eq:eq.length})}
+          d.setDate(d.getDate()+1);nextHab(d)
+        }
       }
     }
     return out
@@ -2363,13 +2371,15 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     return true
   }
   const [editOT,setEditOT]=useState(null)
-  const abrirEdicion=o=>setEditOT({id:o.id,descripcion:o.descripcion||'',tipo:o.tipo,horas_estimadas:o.horas_estimadas??'',fecha:o.fecha||'',mecanico_id:o.mecanico_id||''})
+  const abrirEdicion=o=>setEditOT({ayudantes_ids:(o.ayudantes_ids||[]).slice(),id:o.id,descripcion:o.descripcion||'',tipo:o.tipo,horas_estimadas:o.horas_estimadas??'',fecha:o.fecha||'',mecanico_id:o.mecanico_id||''})
   const guardarEdicion=async()=>{
     const e=editOT
     if(!e.descripcion.trim()){alert('Escribe la descripción');return}
     const patch={descripcion:e.descripcion.trim(),tipo:e.tipo,horas_estimadas:e.horas_estimadas===''?null:Number(e.horas_estimadas)}
     if(e.fecha)patch.fecha=e.fecha
     if(e.mecanico_id)patch.mecanico_id=Number(e.mecanico_id)
+    const ayN=(e.ayudantes_ids||[]).filter(x=>x!==Number(e.mecanico_id)), ayO=(ordenes.find(x=>x.id===e.id)?.ayudantes_ids)||[]
+    if(ayN.length||ayO.length)patch.ayudantes_ids=ayN
     if(await actualizarOT(e.id,patch))setEditOT(null)
   }
   const iniciar=async id=>{
@@ -2389,8 +2399,9 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     if(ok&&ot&&setMtto&&!mtto.some(m=>m.ot_id===ot.id)){
       const seg=segmentosOT({...ot,estado:'Terminado',fin:finIso})
       const mec=mecanicos.find(m=>m.id===ot.mecanico_id)
-      const mo=mec&&!mec.externo&&Number(mec.costo_hora)>0?Math.round(h*Number(mec.costo_hora)*100)/100:0
-      const row={fecha:finIso.slice(0,10),tractor_id:ot.tractor_id,tipo:ot.tipo,descripcion:ot.descripcion,tecnico:mecNombre(ot.mecanico_id),proveedor:mec?.externo?mec.nombre:null,estado:'Completado',mano_obra:mo,refacciones:0,observaciones:`Generado desde ${folioOT(ot.id)}. ${mec?.externo?'Mecánico externo: captura el monto de la mano de obra y las refacciones.':mo>0?`Mano de obra: ${h} h × $${mec.costo_hora}/h. Captura las refacciones.`:'Captura los costos.'}`,fotos:[],causa:ot.causa||'Sin determinar',causa_detalle:ot.causa_detalle||null,requisicion_no:ot.requisicion_no||null,oc_no:ot.oc_no||null,ot_id:ot.id,dias_paro:seg.total!=null?Math.round(seg.total*10)/10:null,horas_reales:h}
+      const eqM=equipoOT(ot).map(id=>mecanicos.find(m=>m.id===id)).filter(Boolean)
+      const mo=Math.round(eqM.reduce((a,m)=>a+(!m.externo&&Number(m.costo_hora)>0?(h/eqM.length)*Number(m.costo_hora):0),0)*100)/100
+      const row={fecha:finIso.slice(0,10),tractor_id:ot.tractor_id,tipo:ot.tipo,descripcion:ot.descripcion,tecnico:equipoTxt(ot),proveedor:mec?.externo?mec.nombre:null,estado:'Completado',mano_obra:mo,refacciones:0,observaciones:`Generado desde ${folioOT(ot.id)}. ${mec?.externo?'Mecánico externo: captura el monto de la mano de obra y las refacciones.':mo>0?(eqM.length>1?`Mano de obra: ${h} h repartidas entre ${eqM.length} mecánicos = $${mo}. Captura las refacciones.`:`Mano de obra: ${h} h × $${mec.costo_hora}/h. Captura las refacciones.`):'Captura los costos.'}`,fotos:[],causa:ot.causa||'Sin determinar',causa_detalle:ot.causa_detalle||null,requisicion_no:ot.requisicion_no||null,oc_no:ot.oc_no||null,ot_id:ot.id,dias_paro:seg.total!=null?Math.round(seg.total*10)/10:null,horas_reales:h}
       const {data:mm,error:em}=await supabase.from('mantenimientos').insert([row]).select()
       if(em)alert('La OT se terminó, pero no se pudo crear el registro en Mantenimiento: '+em.message)
       else if(mm&&mm[0])setMtto(x=>[mm[0],...x])
@@ -2407,7 +2418,8 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const espera=fForm.tipo==='Correctivo'&&!!fForm.requiere_refacciones
     if((!espera&&!fForm.mecanico_id)||!fForm.tractor_id||!fForm.descripcion.trim()){alert(espera?'Tractor y trabajo a realizar son obligatorios':'Mecánico, tractor y trabajo a realizar son obligatorios');return}
     setSaving(true)
-    const row={mecanico_id:fForm.mecanico_id?Number(fForm.mecanico_id):null,tractor_id:fForm.tractor_id,tipo:fForm.tipo,fecha:espera?(fForm.fecha||null):(fForm.fecha||hoy),descripcion:fForm.descripcion.trim(),horas_estimadas:Number(fForm.horas_estimadas)||1,estado:espera?ESPERA:'Programado',creado_por:nombre,requiere_refacciones:fForm.tipo==='Correctivo'&&!!fForm.requiere_refacciones,fecha_paro:fForm.tipo==='Correctivo'?deLocal(fForm.fecha_paro):null,causa:'Sin determinar',requisicion_no:(fForm.requisicion_no||'').trim()||null,oc_no:(fForm.oc_no||'').trim()||null,servicio_400:!!fForm.servicio_400}
+    const ayN=(fForm.ayudantes_ids||[]).filter(x=>x!==Number(fForm.mecanico_id))
+    const row={...(ayN.length?{ayudantes_ids:ayN}:{}),mecanico_id:fForm.mecanico_id?Number(fForm.mecanico_id):null,tractor_id:fForm.tractor_id,tipo:fForm.tipo,fecha:espera?(fForm.fecha||null):(fForm.fecha||hoy),descripcion:fForm.descripcion.trim(),horas_estimadas:Number(fForm.horas_estimadas)||1,estado:espera?ESPERA:'Programado',creado_por:nombre,requiere_refacciones:fForm.tipo==='Correctivo'&&!!fForm.requiere_refacciones,fecha_paro:fForm.tipo==='Correctivo'?deLocal(fForm.fecha_paro):null,causa:'Sin determinar',requisicion_no:(fForm.requisicion_no||'').trim()||null,oc_no:(fForm.oc_no||'').trim()||null,servicio_400:!!fForm.servicio_400}
     const {data,error}=await supabase.from('ordenes_trabajo').insert([row]).select()
     setSaving(false)
     if(error){alert('Error: '+error.message);return}
@@ -2477,9 +2489,9 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
                 const f=isoDate(addDaysD(mon,i)), seg=reparto[m.id+'|'+f]||[], js=seg.map(x=>x.o)
                 return <td key={i} onClick={()=>{if(puedeProg&&js.length===0){setFForm({...FF0,mecanico_id:String(m.id),fecha:f,fecha_paro:aLocal(new Date().toISOString())});setNuevo({})}}}
                   style={{padding:5,verticalAlign:'top',minWidth:118,borderLeft:'0.5px solid var(--border)',background:f===hoy?'var(--bg2)':'transparent',cursor:puedeProg&&js.length===0?'pointer':'default'}}>
-                  {seg.map(({o,h,n})=><button key={o.id} onClick={e=>{e.stopPropagation();setDetalleId(o.id)}} style={{display:'block',width:'100%',textAlign:'left',background:o.estado==='En proceso'?'#FAEEDA':'var(--bg)',border:'0.5px solid var(--border)',borderLeft:`4px solid ${colorEstado(o.estado)}`,borderRadius:6,padding:'4px 7px',marginBottom:4,cursor:'pointer',fontSize:12,color:'var(--text)'}}>
+                  {seg.map(({o,h,n,ayuda,eq})=><button key={o.id} onClick={e=>{e.stopPropagation();setDetalleId(o.id)}} style={{display:'block',width:'100%',textAlign:'left',background:o.estado==='En proceso'?'#FAEEDA':'var(--bg)',border:'0.5px solid var(--border)',borderLeft:`4px solid ${colorEstado(o.estado)}`,borderRadius:6,padding:'4px 7px',marginBottom:4,cursor:'pointer',fontSize:12,color:'var(--text)'}}>
                     <strong>{o.tractor_id}{o.tipo==='Correctivo'?' ⚠':''}</strong>
-                    <div style={{fontSize:10,color:'var(--text3)'}}>{folioOT(o.id)} · {fmtHrs(h)}{(n>1||Number(o.horas_estimadas)>JORNADA)?` · día ${n}`:''}</div>
+                    <div style={{fontSize:10,color:'var(--text3)'}}>{folioOT(o.id)} · {fmtHrs(h)}{(n>1||Number(o.horas_estimadas)/eq>JORNADA)?` · día ${n}`:''}{eq>1?` · 👥${eq}${ayuda?' ayuda':''}`:''}</div>
                     <div style={{fontSize:11,color:'var(--text2)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{o.descripcion}</div>
                   </button>)}
                 </td>
@@ -2499,7 +2511,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   /* ── Vista: mis trabajos (campo) ── */
   const viewMis=()=>{
     const desde=isoDate(thisMon)
-    const mias=ordenes.filter(o=>o.mecanico_id===yo&&(o.fecha>=desde||o.estado==='En proceso')).sort((a,b)=>a.fecha<b.fecha?-1:1)
+    const mias=ordenes.filter(o=>equipoOT(o).includes(yo)&&(o.fecha>=desde||o.estado==='En proceso')).sort((a,b)=>a.fecha<b.fecha?-1:1)
     const pend=mias.filter(o=>o.estado==='Programado'||o.estado==='En proceso'), fin=mias.filter(o=>o.estado==='Terminado')
     const card=o=><div key={o.id} style={{border:'0.5px solid var(--border)',borderRadius:12,background:'var(--bg)',padding:'12px 14px',marginBottom:10}}>
       <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><strong>{folioOT(o.id)} · {o.tractor_id} · {o.descripcion}</strong><Badge color={badgeEstado(o.estado)}>{o.estado}</Badge></div>
@@ -2848,7 +2860,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   /* ── Vista: desempeño semanal ── */
   const viewDesemp=()=>{
     const lista=ordenesSemana(semDes)
-    const per=mecsActivos.map(m=>({m,...perfOT(lista.filter(o=>o.mecanico_id===m.id),hoy)}))
+    const per=mecsActivos.map(m=>({m,...perfOT(lista.filter(o=>equipoOT(o).includes(m.id)).map(o=>parteOT(o,m.id)),hoy)}))
     const team=perfOT(lista,hoy)
     const conC=per.filter(p=>p.cump!=null), conE=per.filter(p=>p.efi!=null)
     const avgC=conC.length?conC.reduce((s,p)=>s+p.cump,0)/conC.length:null
@@ -2865,7 +2877,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     }
     const delta=(v,a)=>v==null||a==null?'':<span style={{color:v>=a?'#0F6E56':'#A32D2D',fontSize:12}}> {v>=a?'▲':'▼'} {Math.abs(Math.round((v-a)*100))} pts</span>
     const tendencia=[-3,-2,-1,0].map(k=>{
-      const pp=mecsActivos.map(m=>perfOT(ordenesSemana(k).filter(o=>o.mecanico_id===m.id),hoy)).filter(p=>p.cump!=null)
+      const pp=mecsActivos.map(m=>perfOT(ordenesSemana(k).filter(o=>equipoOT(o).includes(m.id)).map(o=>parteOT(o,m.id)),hoy)).filter(p=>p.cump!=null)
       return{k,c:pp.length?pp.reduce((s,p)=>s+p.cump,0)/pp.length:null}
     })
     return <div>
@@ -2928,6 +2940,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         <Field label="Tipo"><select value={fForm.tipo} onChange={e=>setFForm(f=>({...f,tipo:e.target.value}))}><option>Correctivo</option><option>Preventivo</option></select></Field>
         <Field label="Día"><input type="date" value={fForm.fecha} onChange={e=>setFForm(f=>({...f,fecha:e.target.value}))}/></Field>
       </div>
+      <Field label="Ayudantes (opcional) · las horas estimadas se reparten en partes iguales">{ayudantesSel(fForm.ayudantes_ids,v=>setFForm(f=>({...f,ayudantes_ids:v})),fForm.mecanico_id)}</Field>
       <Field label="Trabajo a realizar *"><input type="text" placeholder="Ej. Cambio de bomba hidráulica" value={fForm.descripcion} onChange={e=>setFForm(f=>({...f,descripcion:e.target.value}))}/></Field>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 12px'}}>
         <Field label="No. de requisición"><input type="text" value={fForm.requisicion_no} onChange={e=>setFForm(f=>({...f,requisicion_no:e.target.value}))}/></Field>
@@ -2946,7 +2959,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       <p style={{margin:'-6px 0 10px',fontSize:14}}>{detalle.descripcion}</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginBottom:10}}>
         <Badge color={badgeEstado(detalle.estado)}>{detalle.estado}</Badge><Badge color={detalle.tipo==='Correctivo'?'danger':'gray'}>{detalle.tipo}</Badge>{!evaluable(detalle)&&<Badge color="warning">Esperando refacciones</Badge>}
-        <span style={{fontSize:12,color:'var(--text2)'}}>{mecNombre(detalle.mecanico_id)} · {fmtFechaCorta(detalle.fecha)} · Estimado {fmtHrs(detalle.horas_estimadas)}{detalle.horas_reales!=null?` · Real ${fmtHrs(detalle.horas_reales)}`:''}</span>
+        <span style={{fontSize:12,color:'var(--text2)'}}>{equipoTxt(detalle)} · {fmtFechaCorta(detalle.fecha)} · Estimado {fmtHrs(detalle.horas_estimadas)}{equipoOT(detalle).length>1?` (≈ ${fmtHrs(Number(detalle.horas_estimadas||0)/equipoOT(detalle).length)} c/u)`:''}{detalle.horas_reales!=null?` · Real ${fmtHrs(detalle.horas_reales)}`:''}</span>
       </div>
       {detalle.estado==='En proceso'&&detalle.inicio&&<div style={{marginBottom:10}}>⏱ Tiempo de trabajo: <Timer inicio={detalle.inicio}/></div>}
       <p style={{fontSize:11,color:'var(--text3)',margin:'0 0 10px'}}>Abierta por {detalle.creado_por||'—'}{detalle.created_at?' · '+fmtFechaHora(detalle.created_at):''}</p>
@@ -2965,7 +2978,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
           <input type="date" value={repro.fecha||detalle.fecha} onChange={e=>setRepro(r=>({...r,fecha:e.target.value}))} style={{width:'auto'}}/>
           <select value={repro.mecanico_id||detalle.mecanico_id} onChange={e=>setRepro(r=>({...r,mecanico_id:e.target.value}))} style={{width:'auto'}}>{mecsActivos.map(m=><option key={m.id} value={m.id}>{m.nombre}</option>)}</select>
-          <Btn small outline color="#534AB7" onClick={async()=>{if(await actualizarOT(detalle.id,{fecha:repro.fecha||detalle.fecha,mecanico_id:Number(repro.mecanico_id||detalle.mecanico_id),estado:detalle.estado==='No realizado'?'Programado':detalle.estado}))setRepro({fecha:'',mecanico_id:''})}}>Guardar cambio</Btn>
+          <Btn small outline color="#534AB7" onClick={async()=>{if(await actualizarOT(detalle.id,{fecha:repro.fecha||detalle.fecha,mecanico_id:Number(repro.mecanico_id||detalle.mecanico_id),...((detalle.ayudantes_ids||[]).includes(Number(repro.mecanico_id))?{ayudantes_ids:detalle.ayudantes_ids.filter(x=>x!==Number(repro.mecanico_id))}:{}),estado:detalle.estado==='No realizado'?'Programado':detalle.estado}))setRepro({fecha:'',mecanico_id:''})}}>Guardar cambio</Btn>
           {detalle.estado==='Programado'&&<Btn small outline color="#A32D2D" onClick={()=>actualizarOT(detalle.id,{estado:'No realizado'})}>Marcar no realizado</Btn>}
           {detalle.tipo==='Correctivo'&&(detalle.estado==='Programado'||detalle.estado==='En proceso')&&<Btn small outline color="#BA7517" onClick={async()=>{if(confirm('¿Mandar esta OT a "En espera de refacciones"? Saldrá de la programación hasta que lleguen.')){if(await actualizarOT(detalle.id,{estado:ESPERA,requiere_refacciones:true,fecha_llegada:null,inicio:null}))setDetalleId(null)}}}>⏳ Mandar a espera de refacciones</Btn>}
         </div>
@@ -2984,8 +2997,9 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         <Field label="Tipo"><select value={editOT.tipo} onChange={e=>setEditOT(x=>({...x,tipo:e.target.value}))}><option>Correctivo</option><option>Preventivo</option></select></Field>
         <Field label="Horas estimadas"><input type="number" min="0" step="0.5" value={editOT.horas_estimadas} onChange={e=>setEditOT(x=>({...x,horas_estimadas:e.target.value}))}/></Field>
         <Field label="Fecha programada"><input type="date" value={editOT.fecha} onChange={e=>setEditOT(x=>({...x,fecha:e.target.value}))}/></Field>
-        <Field label="Mecánico"><select value={editOT.mecanico_id} onChange={e=>setEditOT(x=>({...x,mecanico_id:e.target.value}))}>{mecsActivos.map(m=><option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Field>
+        <Field label="Mecánico responsable"><select value={editOT.mecanico_id} onChange={e=>setEditOT(x=>({...x,mecanico_id:e.target.value}))}>{mecsActivos.map(m=><option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Field>
       </div>
+      <Field label="Ayudantes · las horas se reparten en partes iguales">{ayudantesSel(editOT.ayudantes_ids,v=>setEditOT(x=>({...x,ayudantes_ids:v})),editOT.mecanico_id)}</Field>
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}><Btn outline color="#888" onClick={()=>setEditOT(null)}>Cancelar</Btn><Btn onClick={guardarEdicion}>Guardar cambios</Btn></div>
     </Modal>}
 
@@ -3028,7 +3042,8 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
           <table style={{width:'100%',fontSize:13,borderCollapse:'collapse',marginBottom:20}}><tbody>
             <tr><td style={{padding:'6px 0',fontWeight:600,width:170}}>Fecha programada:</td><td>{o.fecha}</td></tr>
             <tr><td style={{padding:'6px 0',fontWeight:600}}>Tractor:</td><td>{o.tractor_id}{t?` — ${t.marca||''} ${t.modelo||''} · Campo ${t.campo}`:''}</td></tr>
-            <tr><td style={{padding:'6px 0',fontWeight:600}}>Mecánico asignado:</td><td>{mecNombre(o.mecanico_id)}</td></tr>
+            <tr><td style={{padding:'6px 0',fontWeight:600}}>Mecánico responsable:</td><td>{mecNombre(o.mecanico_id)}</td></tr>
+            {(o.ayudantes_ids||[]).length>0&&<tr><td style={{padding:'6px 0',fontWeight:600}}>Ayudantes:</td><td>{o.ayudantes_ids.map(mecNombre).join(', ')}</td></tr>}
             <tr><td style={{padding:'6px 0',fontWeight:600}}>Tipo:</td><td>{o.tipo}</td></tr>
             <tr><td style={{padding:'6px 0',fontWeight:600}}>Horas estimadas:</td><td>{fmtHrs(o.horas_estimadas)}</td></tr>
             <tr><td style={{padding:'6px 0',fontWeight:600}}>Horas reales:</td><td>{o.horas_reales!=null?fmtHrs(o.horas_reales):'________'}</td></tr>
