@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, Fragment } from 'react'
 import { supabase } from './supabase'
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
@@ -2280,6 +2280,9 @@ function PanelParo({o,puedeProg,esAdmin,nombre,guardar}){
 }
 
 /* Equipo de una OT: responsable (mecanico_id) + ayudantes (ayudantes_ids). Las horas se reparten en partes iguales. */
+/* Grupos de mecánicos: taller, campo y externos (se ordenan y se agrupan así en la programación) */
+const GRUPOS=[['taller','🔧 Mecánicos de taller','#378ADD'],['campo','🚜 Mecánicos de campo','#1D9E75'],['externo','🏢 Externos','#BA7517']]
+const grupoMec=m=>m.externo?'externo':(m.grupo==='campo'?'campo':'taller')
 const equipoOT=o=>[...new Set([o.mecanico_id,...(o.ayudantes_ids||[])].filter(Boolean))]
 const parteOT=(o,mid)=>{const eq=equipoOT(o),n=eq.length;return n>1&&eq.includes(mid)?{...o,horas_estimadas:Number(o.horas_estimadas||0)/n,horas_reales:o.horas_reales==null?null:Number(o.horas_reales)/n}:o}
 function perfOT(listAll,hoy){
@@ -2313,7 +2316,8 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   const [mTxt,setMTxt]=useState('')
   const [nuevoMec,setNuevoMec]=useState('')
   const [nuevoCosto,setNuevoCosto]=useState('')
-  const [nuevoExt,setNuevoExt]=useState(false)
+  const [nuevoGrupo,setNuevoGrupo]=useState('taller')
+  const nuevoExt=nuevoGrupo==='externo'
   const FF0={mecanico_id:'',ayudantes_ids:[],tractor_id:'',tipo:'Correctivo',fecha:'',descripcion:'',horas_estimadas:'2',requiere_refacciones:false,fecha_paro:'',causa:'Sin determinar',requisicion_no:'',oc_no:'',servicio_400:false}
   const [fForm,setFForm]=useState(FF0)
   const [horasReales,setHorasReales]=useState('')
@@ -2324,7 +2328,8 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   const hoy=isoDate(new Date())
   const thisMon=mondayOfD(new Date())
   const mecNombre=id=>mecanicos.find(m=>m.id===id)?.nombre||'—'
-  const mecsActivos=mecanicos.filter(m=>m.activo!==false)
+  const mecsActivos=mecanicos.filter(m=>m.activo!==false).sort((a,b)=>GRUPOS.findIndex(g=>g[0]===grupoMec(a))-GRUPOS.findIndex(g=>g[0]===grupoMec(b))||a.nombre.localeCompare(b.nombre))
+  const [gCerrados,setGCerrados]=useState({})
   const equipoTxt=o=>{const ay=(o.ayudantes_ids||[]).filter(x=>x!==o.mecanico_id);return mecNombre(o.mecanico_id)+(ay.length?' + '+ay.map(mecNombre).join(', '):'')}
   const ayudantesSel=(value,onChange,resp)=>{const v=value||[];return <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{mecsActivos.filter(m=>String(m.id)!==String(resp)).map(m=>{const on=v.includes(m.id);return <button type="button" key={m.id} onClick={()=>onChange(on?v.filter(x=>x!==m.id):[...v,m.id])} style={{padding:'4px 10px',borderRadius:14,border:on?'1.5px solid #534AB7':'0.5px solid var(--border)',background:on?'#EEEDFE':'transparent',color:on?'#3C3489':'var(--text2)',fontSize:12,cursor:'pointer'}}>{on?'✓ ':''}{m.nombre}</button>})}</div>}
   const ordenesSemana=w=>{const a=isoDate(addDaysD(thisMon,w*7)),b=isoDate(addDaysD(thisMon,w*7+6));return ordenes.filter(o=>o.estado!==ESPERA&&o.fecha>=a&&o.fecha<=b)}
@@ -2440,9 +2445,9 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   }
   const agregarMecanico=async()=>{
     const n=nuevoMec.trim(); if(!n)return
-    const {data,error}=await supabase.from('mecanicos').insert([{nombre:n,activo:true,externo:!!nuevoExt,...(esAdmin&&nuevoCosto!==''?{costo_hora:Number(nuevoCosto)}:{})}]).select()
+    const {data,error}=await supabase.from('mecanicos').insert([{nombre:n,activo:true,externo:nuevoExt,...(nuevoGrupo==='campo'?{grupo:'campo'}:{}),...(esAdmin&&nuevoCosto!==''?{costo_hora:Number(nuevoCosto)}:{})}]).select()
     if(error){alert('Error: '+error.message);return}
-    setMecanicos(m=>[...m,data[0]]);setNuevoMec('');setNuevoCosto('');setNuevoExt(false)
+    setMecanicos(m=>[...m,data[0]]);setNuevoMec('');setNuevoCosto('');setNuevoGrupo('taller')
   }
   const toggleMecanico=async m=>{
     const {error}=await supabase.from('mecanicos').update({activo:m.activo===false}).eq('id',m.id)
@@ -2482,9 +2487,17 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
             {DIAS.map((d,i)=><th key={d} style={{padding:'10px',textAlign:'center',fontSize:12,color:'var(--text2)',fontWeight:500}}>{d} {addDaysD(mon,i).getDate()}</th>)}
           </tr></thead>
           <tbody>
-            {mecsActivos.map(m=><tr key={m.id} style={{borderBottom:'0.5px solid var(--border)'}}>
-              <td style={{padding:'8px 10px',fontWeight:600,verticalAlign:'top',minWidth:110}}>{m.nombre}
-                <div style={{fontSize:11,color:'var(--text3)',fontWeight:400}}>{fmtHrs(DIAS.reduce((s,_,i)=>s+(reparto[m.id+'|'+isoDate(addDaysD(mon,i))]||[]).reduce((q,x)=>q+x.h,0),0))} prog.</div></td>
+            {GRUPOS.map(([gk,gl,gc])=>{
+              const ms=mecsActivos.filter(m=>grupoMec(m)===gk); if(!ms.length)return null
+              const cerr=!!gCerrados[gk]
+              const hg=ms.reduce((t,m)=>t+DIAS.reduce((s2,_,i)=>s2+(reparto[m.id+'|'+isoDate(addDaysD(mon,i))]||[]).reduce((q,x)=>q+x.h,0),0),0)
+              return <Fragment key={gk}>
+              <tr onClick={()=>setGCerrados(c=>({...c,[gk]:!c[gk]}))} style={{cursor:'pointer',background:'var(--bg2)',borderBottom:'0.5px solid var(--border)'}}>
+                <td colSpan={7} style={{padding:'7px 10px',borderLeft:`5px solid ${gc}`,fontSize:12,fontWeight:600,color:'var(--text)'}}>{cerr?'▸':'▾'} {gl} <span style={{fontWeight:400,color:'var(--text3)'}}>· {ms.length} {ms.length===1?'mecánico':'mecánicos'} · {fmtHrs(hg)} programadas esta semana</span></td>
+              </tr>
+              {!cerr&&ms.map(m=><tr key={m.id} style={{borderBottom:'0.5px solid var(--border)'}}>
+              <td style={{padding:'8px 10px',fontWeight:600,verticalAlign:'top',minWidth:110,borderLeft:`5px solid ${gc}`}}>{m.nombre}
+                {(()=>{const hs=DIAS.reduce((s2,_,i)=>s2+(reparto[m.id+'|'+isoDate(addDaysD(mon,i))]||[]).reduce((q,x)=>q+x.h,0),0),cap=JORNADA*6,pc=Math.min(100,hs/cap*100);return <div><div style={{fontSize:11,color:'var(--text3)',fontWeight:400}}>{fmtHrs(hs)} / {cap} h</div><div style={{height:4,borderRadius:2,background:'var(--border)',marginTop:3}}><div style={{height:4,borderRadius:2,width:pc+'%',background:hs>cap?'#A32D2D':hs>=cap*0.85?'#BA7517':gc}}/></div></div>})()}</td>
               {DIAS.map((_,i)=>{
                 const f=isoDate(addDaysD(mon,i)), seg=reparto[m.id+'|'+f]||[], js=seg.map(x=>x.o)
                 return <td key={i} onClick={()=>{if(puedeProg&&js.length===0){setFForm({...FF0,mecanico_id:String(m.id),fecha:f,fecha_paro:aLocal(new Date().toISOString())});setNuevo({})}}}
@@ -2497,6 +2510,8 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
                 </td>
               })}
             </tr>)}
+              </Fragment>
+            })}
           </tbody>
         </table>
       </div>}
@@ -3016,16 +3031,16 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     {showMec&&<Modal title="Mecánicos del taller" onClose={()=>setShowMec(false)}>
       {mecanicos.length===0&&<p style={{fontSize:13,color:'var(--text3)'}}>Aún no hay mecánicos.</p>}
       {mecanicos.map(m=><div key={m.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'6px 0',borderBottom:'0.5px solid var(--border)',fontSize:13}}>
-        <span style={{opacity:m.activo===false?0.5:1,flex:1}}>{m.nombre}{m.externo?' · externo':''}{m.activo===false?' (inactivo)':''}</span>
+        <span style={{opacity:m.activo===false?0.5:1,flex:1}}>{m.nombre}<span style={{fontSize:11,color:GRUPOS.find(g=>g[0]===grupoMec(m))[2],marginLeft:6}}>{GRUPOS.find(g=>g[0]===grupoMec(m))[1].slice(3)}</span>{m.activo===false?' (inactivo)':''}</span>
         {esAdmin&&<span style={{display:'flex',alignItems:'center',gap:6,marginRight:8}}>
-          <label style={{fontSize:11,color:'var(--text3)',display:'flex',alignItems:'center',gap:3}}><input type="checkbox" checked={!!m.externo} onChange={e=>guardarMec(m,{externo:e.target.checked})}/>Externo</label>
+          <select value={grupoMec(m)} onChange={e=>guardarMec(m,{grupo:e.target.value,externo:e.target.value==='externo'})} style={{fontSize:12,padding:'2px 4px'}}>{GRUPOS.map(g=><option key={g[0]} value={g[0]}>{g[1].slice(3)}</option>)}</select>
           {!m.externo&&<span style={{display:'flex',alignItems:'center',gap:3,fontSize:12}}>$<input type="number" min="0" step="0.5" placeholder="costo/h" defaultValue={m.costo_hora??''} onBlur={e=>{const v=e.target.value===''?null:Number(e.target.value);if(v!==(m.costo_hora??null))guardarMec(m,{costo_hora:v})}} style={{width:78,padding:'4px 6px',fontSize:12}}/>/h</span>}
         </span>}
         <Btn small outline color="#888" onClick={()=>toggleMecanico(m)}>{m.activo===false?'Activar':'Desactivar'}</Btn></div>)}
       {esAdmin&&<p style={{fontSize:11,color:'var(--text3)',margin:'8px 0 0'}}>El costo por hora (solo sueldo) lo ves únicamente tú. Con él, al terminar una OT la mano de obra se calcula sola: horas reales × costo por hora. Para un mecánico externo marca "Externo" y captura el monto en Mantenimiento.</p>}
       <div style={{display:'flex',gap:8,marginTop:14,flexWrap:'wrap',alignItems:'center'}}>
         <input type="text" placeholder="Nombre del mecánico" value={nuevoMec} onChange={e=>setNuevoMec(e.target.value)} onKeyDown={e=>e.key==='Enter'&&agregarMecanico()} style={{flex:1,minWidth:160}}/>
-        <label style={{fontSize:12,display:'flex',alignItems:'center',gap:3}}><input type="checkbox" checked={nuevoExt} onChange={e=>setNuevoExt(e.target.checked)}/>Externo</label>
+        <select value={nuevoGrupo} onChange={e=>setNuevoGrupo(e.target.value)} style={{fontSize:13}}>{GRUPOS.map(g=><option key={g[0]} value={g[0]}>{g[1].slice(3)}</option>)}</select>
         {esAdmin&&!nuevoExt&&<input type="number" min="0" step="0.5" placeholder="$ por hora" value={nuevoCosto} onChange={e=>setNuevoCosto(e.target.value)} style={{width:100}}/>}
         <Btn onClick={agregarMecanico}>Agregar</Btn></div>
     </Modal>}
