@@ -1,67 +1,56 @@
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0 !important; }
 
 :root {
-  --green: #2F7D4B;
-  --green-dark: #1E5A36;
-  --green-light: #E4EFE7;
-  --blue: #3E6C99;
-  --blue-light: #E6EDF4;
-  --blue-dark: #27496D;
-  --purple: #534AB7;
-  --purple-light: #EEEDFE;
-  --coral: #D85A30;
-  --coral-light: #FAECE7;
-  --amber: #BA7517;
-  --amber-light: #FAEEDA;
-  --red: #A32D2D;
-  --red-light: #FCEBEB;
-  --gray: #5F5E5A;
-  --gray-light: #F1EFE8;
-  --bg: #ffffff;
-  --bg2: #EDF0F3;
-  --bg3: #E3E8ED;
-  --border: #D3DAE1;
-  --border2: #B7C1CC;
-  --text: #14202B;
-  --text2: #4E5D6C;
-  --text3: #7B8896;
-  --radius: 3px;
-  --radius-lg: 4px;
-  --font-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --green: #008000; --green-dark: #006000; --green-light: #C0DCC0;
+  --blue: #000080; --blue-light: #A6CAF0; --blue-dark: #000060;
+  --purple: #800080; --purple-light: #E0C0E0;
+  --coral: #C00000; --coral-light: #FFD8C8;
+  --amber: #808000; --amber-light: #FFFBD0;
+  --red: #800000; --red-light: #FFC8C8;
+  --gray: #404040; --gray-light: #DFDFDF;
+  --bg: #FFFFFF; --bg2: #C0C0C0; --bg3: #DFDFDF;
+  --border: #808080; --border2: #404040;
+  --text: #000000; --text2: #303030; --text3: #606060;
+  --radius: 0; --radius-lg: 0;
+  --font-titulo: Arial, Helvetica, sans-serif;
 }
 
 body {
-  font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-  background: var(--bg2);
+  font-family: "MS Sans Serif", "Microsoft Sans Serif", Arial, Helvetica, sans-serif;
+  background: #008080;
   color: var(--text);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
-button { font-family: inherit; cursor: pointer; }
+button { font-family: inherit; cursor: pointer; border-radius: 0; }
+button:not([disabled]):active { filter: none; }
 input, select, textarea { font-family: inherit; }
 
-input[type="text"], input[type="number"], input[type="date"],
+input[type="text"], input[type="number"], input[type="date"], input[type="password"],
 select, textarea {
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--border2);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
-  font-size: 13px;
+  padding: 4px 6px;
+  border: 2px solid;
+  border-color: #808080 #FFFFFF #FFFFFF #808080;
+  box-shadow: inset 1px 1px #404040;
+  border-radius: 0;
+  background: #FFFFFF;
+  color: #000;
+  font-size: 12px;
   outline: none;
-  transition: border-color 0.15s;
 }
-input:focus, select:focus, textarea:focus {
-  border-color: #14202B;
-  box-shadow: 0 0 0 2px rgba(224,165,38,0.45);
-}
+input:focus, select:focus, textarea:focus { background: #FFFFE8; }
+button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track { background: repeating-conic-gradient(#C0C0C0 0% 25%, #FFFFFF 0% 50%) 50% / 2px 2px; }
+::-webkit-scrollbar-thumb { background: #C0C0C0; border: 2px solid; border-color: #FFFFFF #404040 #404040 #FFFFFF; box-shadow: inset -1px -1px #808080; }
+::-webkit-scrollbar-corner { background: #C0C0C0; }
+
+th { background: #C0C0C0; border: 1px solid; border-color: #FFFFFF #808080 #808080 #FFFFFF; font-weight: 700 !important; font-size: 12px !important; color: #000 !important; text-transform: none; letter-spacing: 0; }
+table { border-collapse: collapse; }
+::selection { background: #000080; color: #fff; }
 
 @media print {
   .no-print { display: none !important; }
@@ -70,7 +59,3 @@ input:focus, select:focus, textarea:focus {
 
 .print-only{display:none}
 @media print{.print-only{display:block!important}}
-
-th { text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px !important; }
-h1, h2, h3 { font-family: var(--font-titulo); }
-::selection { background: #E0A526; color: #14202B; }

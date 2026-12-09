@@ -4,9 +4,9 @@ import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Cart
 
 /* ─── Auth ─── */
 const ROLES = {
-  admin:    { password: 'jalisco-admin26',   label: 'Administrador', color: '#4A4A8A' },
-  programador: { password: 'jalisco-programador26', label: 'Programador', color: '#2F7D4B' },
-  consulta: { password: 'jalisco-consulta26', label: 'Consulta',      color: '#3E6C99' },
+  admin:    { password: 'jalisco-admin26',   label: 'Administrador', color: '#800080' },
+  programador: { password: 'jalisco-programador26', label: 'Programador', color: '#008000' },
+  consulta: { password: 'jalisco-consulta26', label: 'Consulta',      color: '#000080' },
 }
 const ROL_NAV = {
   admin:    ['dashboard','diesel','vales','taller','presupuesto','reporte','actividades','mtto','autorizaciones','analisis','flotilla','qrcodes'],
@@ -30,30 +30,28 @@ function LoginScreen({onLogin}){
     },400)
   }
   return(
-    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'#14202B'}}>
-      <div style={{background:'#fff',borderRadius:2,padding:'40px 44px',width:'100%',maxWidth:400,borderTop:'4px solid #E0A526'}}>
-        <div style={{marginBottom:28}}>
-          <div style={{marginBottom:14}}><Marca size={40} color='#14202B' acento='#C98A0B'/></div>
-          <h1 style={{fontSize:28,fontWeight:700,margin:'0 0 2px',color:'#14202B',textTransform:'uppercase',letterSpacing:'.04em'}}>FlotillaJAL</h1>
-          <p style={{fontSize:13,color:'#5F5E5A',margin:0}}>Grupo Molina · Tractores Jalisco</p>
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'#008080'}}>
+      <div style={{...RAISED,padding:3,width:'100%',maxWidth:420,boxShadow:'inset -1px -1px #808080, inset 1px 1px #DFDFDF, 4px 4px 0 rgba(0,0,0,.5)'}}>
+        <div style={{background:'#000080',color:'#fff',padding:'3px 6px',fontSize:13,fontWeight:700}}>FlotillaJAL - Inicio de sesión</div>
+        <div style={{padding:'22px 26px 24px'}}>
+          <div style={{display:'flex',alignItems:'center',gap:14,marginBottom:22}}>
+            <Marca size={44}/>
+            <div><div style={{fontSize:20,fontWeight:700,color:'#000'}}>FlotillaJAL</div><div style={{fontSize:12,color:'#000'}}>Grupo Molina · Tractores Jalisco</div></div>
+          </div>
+          <div style={{marginBottom:14}}>
+            <label style={{display:'block',fontSize:12,color:'#000',marginBottom:4}}>Tu nombre:</label>
+            <input type="text" placeholder="Nombre y apellido" value={nombreIn} onChange={e=>setNombreIn(e.target.value)} style={{width:'100%',padding:'6px 8px',fontSize:13}} autoFocus/>
+          </div>
+          <div style={{marginBottom:16}}>
+            <label style={{display:'block',fontSize:12,color:'#000',marginBottom:4}}>Contraseña de acceso:</label>
+            <input type="password" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleLogin()} style={{width:'100%',padding:'6px 8px',fontSize:13}}/>
+          </div>
+          {error&&<div style={{background:'#FFFBD0',border:'1px solid #000',padding:'8px 12px',marginBottom:14,fontSize:12,color:'#000'}}>⚠ {error}</div>}
+          <div style={{display:'flex',justifyContent:'flex-end',gap:8}}>
+            <Btn onClick={handleLogin} disabled={loading||!pass||!nombreIn.trim()}>{loading?'Verificando...':'Aceptar'}</Btn>
+          </div>
+          <p style={{marginTop:14,fontSize:11,color:'#404040'}}>Contacta al administrador si olvidaste tu contraseña.</p>
         </div>
-        <div style={{marginBottom:16}}>
-          <label style={{display:'block',fontSize:12,fontWeight:600,color:'#5F5E5A',marginBottom:8}}>Tu nombre</label>
-          <input type="text" placeholder="Nombre y apellido" value={nombreIn} onChange={e=>setNombreIn(e.target.value)}
-            style={{width:'100%',padding:'12px 14px',borderRadius:4,border:'1.5px solid #E5E5E5',fontSize:14,outline:'none',boxSizing:'border-box'}} autoFocus/>
-        </div>
-        <div style={{marginBottom:16}}>
-          <label style={{display:'block',fontSize:12,fontWeight:600,color:'#5F5E5A',marginBottom:8}}>Contraseña de acceso</label>
-          <input type="password" placeholder="Ingresa tu contraseña..." value={pass}
-            onChange={e=>setPass(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleLogin()}
-            style={{width:'100%',padding:'12px 14px',borderRadius:4,border:'1.5px solid #E5E5E5',fontSize:14,outline:'none',boxSizing:'border-box'}}/>
-        </div>
-        {error&&<div style={{background:'#FCEBEB',border:'1px solid #F09595',borderRadius:3,padding:'8px 12px',marginBottom:14,fontSize:13,color:'#A32D2D'}}>{error}</div>}
-        <button onClick={handleLogin} disabled={loading||!pass||!nombreIn.trim()}
-          style={{width:'100%',padding:'12px',borderRadius:4,background:'#2F7D4B',color:'#fff',border:'none',fontSize:14,fontWeight:600,cursor:'pointer',opacity:loading||!pass||!nombreIn.trim()?0.6:1}}>
-          {loading?'Verificando...':'Ingresar'}
-        </button>
-        <p style={{marginTop:16,textAlign:'center',fontSize:11,color:'#bbb'}}>Contacta al administrador si olvidaste tu contraseña.</p>
       </div>
     </div>
   )
@@ -67,8 +65,8 @@ const ACTIVIDADES = ['Aplicación','Rastrillo','Fumigación','Batanga','Transpor
 const TIPOS_MTTO = ['Preventivo','Correctivo','Emergencia']
 const CAUSAS = ['Sin determinar','Desgaste normal','Mantenimiento deficiente o vencido','Mala operación','Defecto de fábrica o refacción','Condiciones de campo']
 const SUBCAUSAS_OP = ['Falta de capacitación','Descuido del operador','Sobrecarga ordenada por el campo','Otro']
-const COLORS = ['#2F7D4B','#3E6C99','#C2491F','#BA7517','#4A4A8A','#D4537E','#639922','#E24B4A']
-const CAMPO_COLORS = {'MJ1-2':'#2F7D4B',MJ3:'#3E6C99',MJ4:'#C2491F',MJ5:'#4A4A8A',MJ6:'#BA7517',MJ8:'#D4537E','MJ Varios':'#639922',MJ9:'#0E7C86',MJ10:'#A0522D'}
+const COLORS = ['#008000','#000080','#C00000','#808000','#800080','#D4537E','#639922','#E24B4A']
+const CAMPO_COLORS = {'MJ1-2':'#008000',MJ3:'#000080',MJ4:'#C00000',MJ5:'#800080',MJ6:'#808000',MJ8:'#D4537E','MJ Varios':'#639922',MJ9:'#0E7C86',MJ10:'#A0522D'}
 const ESTADOS_AUTORIZACION = ['Pendiente','Autorizado','Rechazado']
 
 const NAV = [
@@ -106,32 +104,34 @@ async function uploadFotos(files){
 
 /* ── UI Primitives ── */
 function Badge({color='info',children}){
-  const m={success:{bg:'#E4EFE7',c:'#1E5A36'},warning:{bg:'#FAEEDA',c:'#854F0B'},danger:{bg:'#FCEBEB',c:'#A32D2D'},info:{bg:'#E6EDF4',c:'#27496D'},gray:{bg:'#F1EFE8',c:'#5F5E5A'},purple:{bg:'#ECECF5',c:'#3C3489'}}
+  const m={success:{bg:'#C0DCC0',c:'#006000'},warning:{bg:'#FFFBD0',c:'#854F0B'},danger:{bg:'#FFC8C8',c:'#800000'},info:{bg:'#A6CAF0',c:'#000060'},gray:{bg:'#F1EFE8',c:'#5F5E5A'},purple:{bg:'#E0C0E0',c:'#3C3489'}}
   const s=m[color]||m.info
-  return <span style={{background:s.bg,color:s.c,fontSize:11,fontWeight:500,padding:'2px 8px',borderRadius:2,whiteSpace:'nowrap'}}>{children}</span>
+  return <span style={{background:s.bg,color:s.c,fontSize:11,fontWeight:500,padding:'2px 8px',borderRadius:0,whiteSpace:'nowrap'}}>{children}</span>
 }
-function Stat({label,value,sub,color='#2F7D4B'}){
-  return <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'14px 16px',flex:1,minWidth:130}}>
+function Stat({label,value,sub,color='#008000'}){
+  return <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'14px 16px',flex:1,minWidth:130}}>
     <p style={{fontSize:11,color:'var(--text2)',margin:'0 0 4px'}}>{label}</p>
     <p style={{fontSize:22,fontWeight:600,margin:0,color}}>{value}</p>
     {sub&&<p style={{fontSize:11,color:'var(--text3)',margin:'2px 0 0'}}>{sub}</p>}
   </div>
 }
-function Marca({size=28,color='#fff',acento='#E0A526'}){return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="3" fill="none" stroke={color} strokeWidth="2"/><path d="M9 23V9.5h8M9 15.5h6" fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="square"/><path d="M24 9.5v9c0 2.6-1.6 4-4 4h-1" fill="none" stroke={acento} strokeWidth="2.6" strokeLinecap="square"/></svg>}
+const RAISED={border:'2px solid',borderColor:'#FFFFFF #404040 #404040 #FFFFFF',boxShadow:'inset -1px -1px #808080, inset 1px 1px #DFDFDF',background:'#C0C0C0'}
+const SUNKEN={border:'2px solid',borderColor:'#808080 #FFFFFF #FFFFFF #808080',boxShadow:'inset 1px 1px #404040'}
+function Marca({size=28}){return <div aria-hidden="true" style={{width:size,height:size,background:'#000080',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Courier New, monospace',fontWeight:700,fontSize:size*0.5,border:'2px solid',borderColor:'#808080 #fff #fff #808080',flexShrink:0}}>FJ</div>}
 function Card({title,children}){
-  return <div style={{background:'var(--bg)',border:'1px solid var(--border)',borderRadius:2,padding:'14px 16px'}}>
-    {title&&<p style={{margin:'0 0 12px',fontSize:12,fontWeight:700,color:'var(--text)',textTransform:'uppercase',letterSpacing:'.06em',paddingBottom:8,borderBottom:'1px solid var(--border)'}}>{title}</p>}
-    {children}
+  return <div style={{...SUNKEN,background:'#FFFFFF',padding:0}}>
+    {title&&<p style={{margin:0,fontSize:12,fontWeight:700,color:'#000',background:'#C0C0C0',padding:'4px 10px',borderBottom:'1px solid #808080'}}>{title}</p>}
+    <div style={{padding:'12px 14px'}}>{children}</div>
   </div>
 }
 function Modal({title,onClose,children,wide}){
-  return <div style={{position:'fixed',inset:0,background:'rgba(20,32,43,0.62)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000,padding:16}}>
-    <div style={{background:'var(--bg)',borderRadius:2,padding:'20px 24px',width:'100%',maxWidth:wide?680:560,maxHeight:'90vh',overflowY:'auto',borderTop:'4px solid #E0A526',boxShadow:'0 12px 40px rgba(0,0,0,0.3)'}}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}}>
-        <h3 style={{margin:0,fontSize:19,fontWeight:700,textTransform:'uppercase',letterSpacing:'.03em',fontFamily:'var(--font-titulo)'}}>{title}</h3>
-        <button onClick={onClose} style={{background:'none',border:'none',fontSize:22,color:'var(--text2)',lineHeight:1,padding:'0 4px'}}>×</button>
+  return <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.35)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000,padding:16}}>
+    <div style={{...RAISED,width:'100%',maxWidth:wide?680:560,maxHeight:'90vh',overflowY:'auto',padding:3,boxShadow:'inset -1px -1px #808080, inset 1px 1px #DFDFDF, 4px 4px 0 rgba(0,0,0,.5)'}}>
+      <div style={{display:'flex',alignItems:'center',gap:6,background:'#000080',color:'#fff',padding:'3px 4px 3px 6px'}}>
+        <h3 style={{margin:0,fontSize:13,fontWeight:700,flex:1,fontFamily:'inherit'}}>{title}</h3>
+        <button onClick={onClose} style={{...RAISED,width:20,height:18,padding:0,fontSize:12,lineHeight:'12px',color:'#000',fontWeight:700}}>×</button>
       </div>
-      {children}
+      <div style={{padding:'14px 16px'}}>{children}</div>
     </div>
   </div>
 }
@@ -141,8 +141,10 @@ function Field({label,children}){
     {children}
   </div>
 }
-function Btn({onClick,color='#1E3448',outline,children,small,disabled}){
-  return <button onClick={onClick} disabled={disabled} style={{background:outline?'transparent':color,color:outline?color:'#fff',border:`0.5px solid ${outline?color:'transparent'}`,borderRadius:3,padding:small?'5px 12px':'8px 18px',fontSize:small?12:13,fontWeight:600,letterSpacing:'.01em',opacity:disabled?0.5:1,transition:'opacity 0.15s'}}>{children}</button>
+function Btn({onClick,color,outline,children,small,disabled}){
+  const base=!color
+  const tc=disabled?'#808080':(color&&color!=='#888'&&outline?color:'#000')
+  return <button onClick={onClick} disabled={disabled} style={{...RAISED,color:tc,padding:small?'3px 10px':'5px 16px',fontSize:small?11:12,fontWeight:base&&!outline?700:400,outline:base&&!outline?'1px solid #000':'none',outlineOffset:-1,textShadow:disabled?'1px 1px #fff':'none'}}>{children}</button>
 }
 function Spinner(){return <div style={{display:'flex',justifyContent:'center',padding:40,color:'var(--text3)',fontSize:13}}>Cargando...</div>}
 function EmptyState({msg}){return <div style={{textAlign:'center',padding:'40px 20px',color:'var(--text3)',fontSize:13}}>{msg}</div>}
@@ -241,23 +243,23 @@ function ResumenEjecutivo({diesel,tractores,ordenes,mtto,presupuestos}){
   const pct=(a,b)=>a==null||b==null||!b?null:(a-b)/b
   // Puntos de atención (prioridad)
   const pts=[]
-  if(venc.length)pts.push({c:'#A32D2D',t:`${venc.length} tractor${venc.length===1?'':'es'} con servicio preventivo VENCIDO (${venc.map(x=>x.t.id).join(', ')})${sinOT.filter(x=>x.estado==='Vencido').length?`; ${sinOT.filter(x=>x.estado==='Vencido').length} sin OT programada`:''}.`})
-  if(prox.length)pts.push({c:'#BA7517',t:`${prox.length} más están próximos al servicio (${prox.slice(0,6).map(x=>x.t.id).join(', ')}${prox.length>6?'…':''}).`})
-  if(parados.length){const l=parados[0];pts.push({c:l.dias>15?'#A32D2D':'#BA7517',t:`${parados.length} tractor${parados.length===1?'':'es'} parado${parados.length===1?'':'s'} por falla. El más antiguo: ${l.o.tractor_id}, ${Math.round(l.dias)} días (${l.o.estado}).`})}
-  if(espera.length){const ant=espera.map(o=>o.fecha_paro?(NOW-new Date(o.fecha_paro))/DIA:0).sort((a,b)=>b-a)[0];pts.push({c:'#BA7517',t:`${espera.length} OT en espera de refacciones; la más antigua lleva ${Math.round(ant)} días parada.`})}
-  if(A.cumpl!=null&&A.cumpl<.85)pts.push({c:A.cumpl<.7?'#A32D2D':'#BA7517',t:`Cumplimiento de preventivos: ${fmtPct(A.cumpl)} (${A.okP} de ${A.okP+A.lateP+A.missP} a tiempo).`})
-  if(excedidos.length)pts.push({c:'#A32D2D',t:`${excedidos.length} tractor${excedidos.length===1?'':'es'} excedieron su presupuesto de diésel del mes (${excedidos.join(', ')}).`})
-  const dC=pct(A.costo,B.costo);if(dC!=null&&dC>.2&&A.costo>0)pts.push({c:'#BA7517',t:`El costo de mantenimiento subió ${Math.round(dC*100)}% contra el periodo anterior (${$(A.costo)} vs ${$(B.costo)}).`})
-  if(causasL.length&&causasL[0][0]!=='Sin determinar')pts.push({c:'#4A4A8A',t:`Causa principal de las fallas: ${causasL[0][0]} (${causasL[0][1]} de ${A.fallas}).`})
-  const dL=pct(A.lth,B.lth);if(dL!=null&&Math.abs(dL)>=.05)pts.push({c:dL>0?'#1E5A36':'#BA7517',t:`Rendimiento de diésel ${dL>0?'mejoró':'bajó'} ${Math.round(Math.abs(dL)*100)}% (${A.lth.toFixed(1)} vs ${B.lth.toFixed(1)} lts/hr).`})
-  if(!pts.length)pts.push({c:'#1E5A36',t:'Sin alertas relevantes en el periodo.'})
+  if(venc.length)pts.push({c:'#800000',t:`${venc.length} tractor${venc.length===1?'':'es'} con servicio preventivo VENCIDO (${venc.map(x=>x.t.id).join(', ')})${sinOT.filter(x=>x.estado==='Vencido').length?`; ${sinOT.filter(x=>x.estado==='Vencido').length} sin OT programada`:''}.`})
+  if(prox.length)pts.push({c:'#808000',t:`${prox.length} más están próximos al servicio (${prox.slice(0,6).map(x=>x.t.id).join(', ')}${prox.length>6?'…':''}).`})
+  if(parados.length){const l=parados[0];pts.push({c:l.dias>15?'#800000':'#808000',t:`${parados.length} tractor${parados.length===1?'':'es'} parado${parados.length===1?'':'s'} por falla. El más antiguo: ${l.o.tractor_id}, ${Math.round(l.dias)} días (${l.o.estado}).`})}
+  if(espera.length){const ant=espera.map(o=>o.fecha_paro?(NOW-new Date(o.fecha_paro))/DIA:0).sort((a,b)=>b-a)[0];pts.push({c:'#808000',t:`${espera.length} OT en espera de refacciones; la más antigua lleva ${Math.round(ant)} días parada.`})}
+  if(A.cumpl!=null&&A.cumpl<.85)pts.push({c:A.cumpl<.7?'#800000':'#808000',t:`Cumplimiento de preventivos: ${fmtPct(A.cumpl)} (${A.okP} de ${A.okP+A.lateP+A.missP} a tiempo).`})
+  if(excedidos.length)pts.push({c:'#800000',t:`${excedidos.length} tractor${excedidos.length===1?'':'es'} excedieron su presupuesto de diésel del mes (${excedidos.join(', ')}).`})
+  const dC=pct(A.costo,B.costo);if(dC!=null&&dC>.2&&A.costo>0)pts.push({c:'#808000',t:`El costo de mantenimiento subió ${Math.round(dC*100)}% contra el periodo anterior (${$(A.costo)} vs ${$(B.costo)}).`})
+  if(causasL.length&&causasL[0][0]!=='Sin determinar')pts.push({c:'#800080',t:`Causa principal de las fallas: ${causasL[0][0]} (${causasL[0][1]} de ${A.fallas}).`})
+  const dL=pct(A.lth,B.lth);if(dL!=null&&Math.abs(dL)>=.05)pts.push({c:dL>0?'#006000':'#808000',t:`Rendimiento de diésel ${dL>0?'mejoró':'bajó'} ${Math.round(Math.abs(dL)*100)}% (${A.lth.toFixed(1)} vs ${B.lth.toFixed(1)} lts/hr).`})
+  if(!pts.length)pts.push({c:'#006000',t:'Sin alertas relevantes en el periodo.'})
   const delta=(a,b,buenoSube=true,fmt=v=>n0(v),esPts=false)=>{
     if(a==null||b==null)return <span style={{fontSize:11,color:'var(--text3)'}}>sin periodo anterior</span>
     const d=esPts?(a-b)*100:a-b;if(Math.abs(d)<(esPts?0.5:1e-9))return <span style={{fontSize:11,color:'var(--text3)'}}>= igual que antes</span>
     const bien=(d>0)===buenoSube
-    return <span style={{fontSize:11,fontWeight:600,color:bien?'#1E5A36':'#A32D2D'}}>{d>0?'▲':'▼'} {esPts?Math.round(Math.abs(d))+' pts':fmt(Math.abs(d))} <span style={{fontWeight:400,color:'var(--text3)'}}>vs periodo anterior</span></span>
+    return <span style={{fontSize:11,fontWeight:600,color:bien?'#006000':'#800000'}}>{d>0?'▲':'▼'} {esPts?Math.round(Math.abs(d))+' pts':fmt(Math.abs(d))} <span style={{fontWeight:400,color:'var(--text3)'}}>vs periodo anterior</span></span>
   }
-  const K=({l,v,s,d,c='#2F7D4B'})=><div style={{flex:'1 1 170px',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'12px 14px',minWidth:160}}>
+  const K=({l,v,s,d,c='#008000'})=><div style={{flex:'1 1 170px',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'12px 14px',minWidth:160}}>
     <div style={{fontSize:12,color:'var(--text2)'}}>{l}</div><div style={{fontSize:26,fontWeight:700,color:c,lineHeight:1.2,margin:'2px 0'}}>{v}</div>
     <div style={{fontSize:11,color:'var(--text3)'}}>{s}</div><div style={{marginTop:3}}>{d}</div></div>
   const Sec=({t,children})=><div style={{marginBottom:18}}><h3 style={{fontSize:14,margin:'0 0 8px',color:'var(--text2)',textTransform:'uppercase',letterSpacing:.4}}>{t}</h3>{children}</div>
@@ -267,7 +269,7 @@ function ResumenEjecutivo({diesel,tractores,ordenes,mtto,presupuestos}){
     '','TALLER',`• OT terminadas: ${A.term} (${A.termP} preventivas, ${A.termC} correctivas)`,`• Fallas reportadas: ${A.fallas}`,`• Cumplimiento de preventivos: ${fmtPct(A.cumpl)}`,`• MTBF: ${fmtHrs(A.mtbf)} · MTTR: ${fmtHrs(A.mttr)} · Disponibilidad: ${fmtPct(A.disp)}`,`• Tractores parados hoy: ${parados.length} · OT en espera de refacciones: ${espera.length}`,
     '','MANTENIMIENTO',`• Costo del periodo: ${$(A.costo)} (anterior: ${$(B.costo)})`,`• Servicios de 400 h: ${venc.length} vencidos, ${prox.length} próximos`].filter(x=>x!==''||true).join('\n')
   const th={padding:'8px 10px',textAlign:'left',fontWeight:500,color:'var(--text2)',fontSize:12,whiteSpace:'nowrap'}, td={padding:'7px 10px',fontSize:13}
-  const btn=a=>({padding:'6px 14px',borderRadius:3,cursor:'pointer',fontSize:13,border:a?'1.5px solid #2F7D4B':'0.5px solid var(--border)',background:a?'#E4EFE7':'transparent',color:a?'#1E5A36':'var(--text2)',fontWeight:a?600:400})
+  const btn=a=>({padding:'6px 14px',borderRadius:0,cursor:'pointer',fontSize:13,border:a?'1.5px solid #008000':'0.5px solid var(--border)',background:a?'#C0DCC0':'transparent',color:a?'#006000':'var(--text2)',fontWeight:a?600:400})
   return <div>
     <div className="no-print" style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginBottom:14}}>
       <button style={btn(modo==='semana')} onClick={()=>{setModo('semana');setOff(0)}}>Semanal</button>
@@ -275,60 +277,60 @@ function ResumenEjecutivo({diesel,tractores,ordenes,mtto,presupuestos}){
       <span style={{flex:1}}/>
       <Btn small outline color="#888" onClick={()=>setOff(o=>o-1)}>◀ Anterior</Btn>
       <Btn small outline color="#888" onClick={()=>setOff(o=>Math.min(0,o+1))}>Siguiente ▶</Btn>
-      <Btn small outline color="#4A4A8A" onClick={()=>setVerTexto(v=>!v)}>Texto para enviar</Btn>
-      <Btn small outline color="#3E6C99" onClick={()=>window.print()}>Imprimir / PDF</Btn>
+      <Btn small outline color="#800080" onClick={()=>setVerTexto(v=>!v)}>Texto para enviar</Btn>
+      <Btn small outline color="#000080" onClick={()=>window.print()}>Imprimir / PDF</Btn>
     </div>
-    <div style={{background:'linear-gradient(135deg,#1E5A36,#3E6C99)',color:'#fff',borderRadius:4,padding:'14px 18px',marginBottom:14}}>
+    <div style={{background:'linear-gradient(135deg,#006000,#000080)',color:'#fff',borderRadius:0,padding:'14px 18px',marginBottom:14}}>
       <div style={{fontSize:20,fontWeight:700}}>{etiqueta}</div>
       <div style={{fontSize:12,opacity:.9}}>FlotillaJAL · Tractores Jalisco · {enCurso?'periodo en curso (datos al día de hoy)':'periodo cerrado'} · se compara contra {modo==='semana'?'la semana':'el mes'} anterior</div>
     </div>
     {verTexto&&<div className="no-print" style={{marginBottom:14}}><textarea readOnly value={texto} onFocus={e=>e.target.select()} style={{width:'100%',height:260,fontFamily:'monospace',fontSize:12,padding:10}}/>
       <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:6}}><span style={{fontSize:12,color:'var(--text3)',alignSelf:'center'}}>Selecciona todo y copia para pegarlo en WhatsApp o correo.</span>
-      <Btn small color="#2F7D4B" onClick={()=>{try{navigator.clipboard.writeText(texto)}catch(e){};}}>Copiar</Btn></div></div>}
+      <Btn small color="#008000" onClick={()=>{try{navigator.clipboard.writeText(texto)}catch(e){};}}>Copiar</Btn></div></div>}
     <Sec t="Lo más importante">
-      <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'6px 14px'}}>
-        {pts.map((p,i)=><div key={i} style={{display:'flex',gap:10,padding:'8px 0',borderBottom:i<pts.length-1?'0.5px solid var(--border)':'none',fontSize:14}}><span style={{width:10,height:10,borderRadius:3,background:p.c,marginTop:5,flexShrink:0}}/><span>{p.t}</span></div>)}
+      <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'6px 14px'}}>
+        {pts.map((p,i)=><div key={i} style={{display:'flex',gap:10,padding:'8px 0',borderBottom:i<pts.length-1?'0.5px solid var(--border)':'none',fontSize:14}}><span style={{width:10,height:10,borderRadius:0,background:p.c,marginTop:5,flexShrink:0}}/><span>{p.t}</span></div>)}
       </div>
     </Sec>
     <Sec t="Combustible">
       <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
-        <K l="Litros de diésel" v={n0(A.litros)} s="en el periodo" d={delta(A.litros,B.litros,false)} c="#2F7D4B"/>
-        <K l="Horas trabajadas" v={n0(A.horas)} s="según horómetro" d={delta(A.horas,B.horas,true)} c="#3E6C99"/>
-        <K l="Rendimiento" v={A.lth!=null?A.lth.toFixed(1):'—'} s="lts por hora (menos es mejor)" d={delta(A.lth,B.lth,false,v=>v.toFixed(1))} c="#C2491F"/>
-        <K l="Presupuesto del mes" v={presMes?Math.round(consMes/presMes*100)+'%':'—'} s={presMes?`${n0(consMes)} de ${n0(presMes)} lts`:'sin presupuesto capturado'} d={excedidos.length?<span style={{fontSize:11,fontWeight:600,color:'#A32D2D'}}>{excedidos.length} tractor(es) excedido(s)</span>:null} c={presMes&&consMes/presMes>1?'#A32D2D':'#4A4A8A'}/>
+        <K l="Litros de diésel" v={n0(A.litros)} s="en el periodo" d={delta(A.litros,B.litros,false)} c="#008000"/>
+        <K l="Horas trabajadas" v={n0(A.horas)} s="según horómetro" d={delta(A.horas,B.horas,true)} c="#000080"/>
+        <K l="Rendimiento" v={A.lth!=null?A.lth.toFixed(1):'—'} s="lts por hora (menos es mejor)" d={delta(A.lth,B.lth,false,v=>v.toFixed(1))} c="#C00000"/>
+        <K l="Presupuesto del mes" v={presMes?Math.round(consMes/presMes*100)+'%':'—'} s={presMes?`${n0(consMes)} de ${n0(presMes)} lts`:'sin presupuesto capturado'} d={excedidos.length?<span style={{fontSize:11,fontWeight:600,color:'#800000'}}>{excedidos.length} tractor(es) excedido(s)</span>:null} c={presMes&&consMes/presMes>1?'#800000':'#800080'}/>
       </div>
     </Sec>
     <Sec t="Taller y paros">
       <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
         <K l="OT terminadas" v={A.term} s={`${A.termP} preventivas · ${A.termC} correctivas`} d={delta(A.term,B.term,true)}/>
-        <K l="Fallas reportadas" v={A.fallas} s="OT correctivas con paro en el periodo" d={delta(A.fallas,B.fallas,false)} c="#C2491F"/>
-        <K l="Cumplimiento de preventivos" v={fmtPct(A.cumpl)} s={`${A.okP} a tiempo · ${A.lateP} con atraso · ${A.missP} incumplidas`} d={delta(A.cumpl,B.cumpl,true,null,true)} c={A.cumpl==null?'var(--text2)':A.cumpl<.7?'#A32D2D':A.cumpl<.85?'#BA7517':'#1E5A36'}/>
-        <K l="MTBF flota" v={fmtHrs(A.mtbf)} s="horas operadas entre fallas" d={delta(A.mtbf,B.mtbf,true,v=>v.toFixed(1)+' h')} c="#3E6C99"/>
-        <K l="Disponibilidad" v={fmtPct(A.disp)} s={`MTTR ${fmtHrs(A.mttr)}`} d={delta(A.disp,B.disp,true,null,true)} c="#4A4A8A"/>
-        <K l="Días de paro por falla" v={A.diasParo!=null?A.diasParo.toFixed(1)+' d':'—'} s="promedio de las fallas resueltas" d={delta(A.diasParo,B.diasParo,false,v=>v.toFixed(1)+' d')} c="#C2491F"/>
+        <K l="Fallas reportadas" v={A.fallas} s="OT correctivas con paro en el periodo" d={delta(A.fallas,B.fallas,false)} c="#C00000"/>
+        <K l="Cumplimiento de preventivos" v={fmtPct(A.cumpl)} s={`${A.okP} a tiempo · ${A.lateP} con atraso · ${A.missP} incumplidas`} d={delta(A.cumpl,B.cumpl,true,null,true)} c={A.cumpl==null?'var(--text2)':A.cumpl<.7?'#800000':A.cumpl<.85?'#808000':'#006000'}/>
+        <K l="MTBF flota" v={fmtHrs(A.mtbf)} s="horas operadas entre fallas" d={delta(A.mtbf,B.mtbf,true,v=>v.toFixed(1)+' h')} c="#000080"/>
+        <K l="Disponibilidad" v={fmtPct(A.disp)} s={`MTTR ${fmtHrs(A.mttr)}`} d={delta(A.disp,B.disp,true,null,true)} c="#800080"/>
+        <K l="Días de paro por falla" v={A.diasParo!=null?A.diasParo.toFixed(1)+' d':'—'} s="promedio de las fallas resueltas" d={delta(A.diasParo,B.diasParo,false,v=>v.toFixed(1)+' d')} c="#C00000"/>
       </div>
     </Sec>
     <Sec t="Mantenimiento y servicios">
       <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
         <K l="Costo de mantenimiento" v={$(A.costo)} s="mano de obra + refacciones" d={delta(A.costo,B.costo,false,$)} c="#D4537E"/>
-        <K l="Servicios de 400 h vencidos" v={venc.length} s={`${prox.length} próximos · ${sinOT.length} sin OT`} d={null} c={venc.length?'#A32D2D':'#1E5A36'}/>
-        <K l="Tractores parados hoy" v={parados.length} s={`${espera.length} OT en espera de refacciones`} d={null} c={parados.length?'#A32D2D':'#1E5A36'}/>
+        <K l="Servicios de 400 h vencidos" v={venc.length} s={`${prox.length} próximos · ${sinOT.length} sin OT`} d={null} c={venc.length?'#800000':'#006000'}/>
+        <K l="Tractores parados hoy" v={parados.length} s={`${espera.length} OT en espera de refacciones`} d={null} c={parados.length?'#800000':'#006000'}/>
       </div>
     </Sec>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))',gap:14,marginBottom:18}}>
       <Card title={`Tractores parados hoy (${parados.length})`}>
         {parados.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Ninguno.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['Tractor','Días','Estado','Causa','Req. / OC'].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
-          <tbody>{parados.slice(0,8).map(({o,dias})=><tr key={o.id} style={{borderBottom:'0.5px solid var(--border)'}}><td style={{...td,fontWeight:600}}>{o.tractor_id}</td><td style={{...td,fontWeight:700,color:dias>15?'#A32D2D':dias>7?'#BA7517':'inherit'}}>{Math.round(dias)} d</td><td style={td}>{o.estado}</td><td style={td}>{o.causa||'Sin determinar'}</td><td style={{...td,fontSize:12,color:'var(--text2)'}}>{o.requisicion_no||'—'} / {o.oc_no||'—'}</td></tr>)}</tbody></table></div>}
+          <tbody>{parados.slice(0,8).map(({o,dias})=><tr key={o.id} style={{borderBottom:'0.5px solid var(--border)'}}><td style={{...td,fontWeight:600}}>{o.tractor_id}</td><td style={{...td,fontWeight:700,color:dias>15?'#800000':dias>7?'#808000':'inherit'}}>{Math.round(dias)} d</td><td style={td}>{o.estado}</td><td style={td}>{o.causa||'Sin determinar'}</td><td style={{...td,fontSize:12,color:'var(--text2)'}}>{o.requisicion_no||'—'} / {o.oc_no||'—'}</td></tr>)}</tbody></table></div>}
       </Card>
       <Card title="Fallas por causa en el periodo">
-        {causasL.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Sin fallas en el periodo.</p>:<div style={{display:'flex',flexDirection:'column',gap:8}}>{causasL.map(([k,v])=><div key={k} style={{display:'grid',gridTemplateColumns:'190px 1fr 28px',gap:8,alignItems:'center',fontSize:13}}><span>{k}</span><div style={{height:12,background:'var(--bg2)',borderRadius:3,overflow:'hidden'}}><div style={{width:v/causasL[0][1]*100+'%',height:'100%',background:k==='Mala operación'?'#C2491F':'#3E6C99'}}/></div><strong>{v}</strong></div>)}</div>}
+        {causasL.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Sin fallas en el periodo.</p>:<div style={{display:'flex',flexDirection:'column',gap:8}}>{causasL.map(([k,v])=><div key={k} style={{display:'grid',gridTemplateColumns:'190px 1fr 28px',gap:8,alignItems:'center',fontSize:13}}><span>{k}</span><div style={{height:12,background:'var(--bg2)',borderRadius:0,overflow:'hidden'}}><div style={{width:v/causasL[0][1]*100+'%',height:'100%',background:k==='Mala operación'?'#C00000':'#000080'}}/></div><strong>{v}</strong></div>)}</div>}
       </Card>
       <Card title="Mayor costo de mantenimiento">
-        {ctL.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Sin costos en el periodo.</p>:<div style={{display:'flex',flexDirection:'column',gap:8}}>{ctL.map(([k,v])=><div key={k} style={{display:'grid',gridTemplateColumns:'70px 1fr 90px',gap:8,alignItems:'center',fontSize:13}}><strong>{k}</strong><div style={{height:12,background:'var(--bg2)',borderRadius:3,overflow:'hidden'}}><div style={{width:v/ctL[0][1]*100+'%',height:'100%',background:'#D4537E'}}/></div><span style={{textAlign:'right'}}>{$(v)}</span></div>)}</div>}
+        {ctL.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Sin costos en el periodo.</p>:<div style={{display:'flex',flexDirection:'column',gap:8}}>{ctL.map(([k,v])=><div key={k} style={{display:'grid',gridTemplateColumns:'70px 1fr 90px',gap:8,alignItems:'center',fontSize:13}}><strong>{k}</strong><div style={{height:12,background:'var(--bg2)',borderRadius:0,overflow:'hidden'}}><div style={{width:v/ctL[0][1]*100+'%',height:'100%',background:'#D4537E'}}/></div><span style={{textAlign:'right'}}>{$(v)}</span></div>)}</div>}
       </Card>
     </div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))',gap:14,marginBottom:18}}>
-      {[['Top 10 mejores rendimientos',mejores,'#1E5A36'],['⚠️ Top 10 peores rendimientos',peores,'#A32D2D']].map(([t,L,col])=><Card key={t} title={t}>
+      {[['Top 10 mejores rendimientos',mejores,'#006000'],['⚠️ Top 10 peores rendimientos',peores,'#800000']].map(([t,L,col])=><Card key={t} title={t}>
         {L.length===0?<p style={{fontSize:13,color:'var(--text3)',margin:0}}>Sin tractores con 10 h o más en el periodo.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['#','Tractor','Lts/hr','Horas','Litros'].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
           <tbody>{L.map((r,i)=><tr key={r.id} style={{borderBottom:'0.5px solid var(--border)'}}><td style={{...td,color:'var(--text3)'}}>{i+1}</td><td style={{...td,fontWeight:600}}>{r.id}</td><td style={{...td,fontWeight:700,color:col}}>{r.lth.toFixed(1)}</td><td style={td}>{n0(r.h)}</td><td style={td}>{n0(r.l)}</td></tr>)}</tbody></table></div>}
       </Card>)}
@@ -340,7 +342,7 @@ function ResumenEjecutivo({diesel,tractores,ordenes,mtto,presupuestos}){
 
 function Dashboard({diesel,tractores,mtto,ordenes=[],presupuestos=[]}){
   const [vista,setVista]=useState('general')
-  const tb=a=>({padding:'7px 16px',borderRadius:3,cursor:'pointer',fontSize:13,border:a?'1.5px solid #2F7D4B':'0.5px solid var(--border)',background:a?'#E4EFE7':'transparent',color:a?'#1E5A36':'var(--text2)',fontWeight:a?600:400})
+  const tb=a=>({padding:'7px 16px',borderRadius:0,cursor:'pointer',fontSize:13,border:a?'1.5px solid #008000':'0.5px solid var(--border)',background:a?'#C0DCC0':'transparent',color:a?'#006000':'var(--text2)',fontWeight:a?600:400})
   return <div>
     <div className="no-print" style={{display:'flex',gap:8,marginBottom:16}}>
       <button style={tb(vista==='general')} onClick={()=>setVista('general')}>Dashboard general</button>
@@ -375,17 +377,17 @@ function DashboardGeneral({diesel,tractores,mtto,ordenes=[]}){
     <h2 style={{fontFamily:'var(--font-titulo)',textTransform:'uppercase',letterSpacing:'.03em',fontSize:22,fontWeight:700,margin:'0 0 16px'}}>Dashboard general</h2>
     {(()=>{const al=calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente').sort((a,b)=>b.desde-a.desde);if(!al.length)return null
       const venc=al.filter(x=>x.estado==='Vencido').length
-      return <div style={{background:venc?'#FCEBEB':'#FAEEDA',border:'0.5px solid '+(venc?'#E24B4A':'#E0A94A'),borderRadius:4,padding:'10px 14px',marginBottom:16}}>
-        <strong style={{fontSize:13,color:venc?'#A32D2D':'#854F0B'}}>Servicio preventivo: {venc} vencido{venc===1?'':'s'} · {al.length-venc} próximo{al.length-venc===1?'':'s'}</strong>
-        <div style={{display:'flex',gap:6,flexWrap:'wrap',margin:'6px 0 4px'}}>{al.map(x=><span key={x.t.id} style={{fontSize:12,background:'#fff',border:'0.5px solid var(--border)',borderRadius:3,padding:'2px 8px'}}><strong>{x.t.id}</strong> · {x.estado==='Vencido'?`pasado ${Math.abs(x.faltan)} h`:`faltan ${x.faltan} h`}{x.ot?' · OT programada':''}</span>)}</div>
+      return <div style={{background:venc?'#FFC8C8':'#FFFBD0',border:'0.5px solid '+(venc?'#E24B4A':'#E0A94A'),borderRadius:0,padding:'10px 14px',marginBottom:16}}>
+        <strong style={{fontSize:13,color:venc?'#800000':'#854F0B'}}>Servicio preventivo: {venc} vencido{venc===1?'':'s'} · {al.length-venc} próximo{al.length-venc===1?'':'s'}</strong>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap',margin:'6px 0 4px'}}>{al.map(x=><span key={x.t.id} style={{fontSize:12,background:'#fff',border:'0.5px solid var(--border)',borderRadius:0,padding:'2px 8px'}}><strong>{x.t.id}</strong> · {x.estado==='Vencido'?`pasado ${Math.abs(x.faltan)} h`:`faltan ${x.faltan} h`}{x.ot?' · OT programada':''}</span>)}</div>
         <span style={{fontSize:11,color:'var(--text2)'}}>Detalle y programación en Programación Taller → Servicios preventivos.</span>
       </div>})()}
     <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:20}}>
-      <Stat label="Total litros diesel" value={totalLts.toLocaleString()} sub="consumo registrado" color="#2F7D4B"/>
-      <Stat label="Total horas" value={Number(totalHrs).toFixed(0)} sub="horas trabajadas" color="#3E6C99"/>
-      <Stat label="Rend. lts/hr" value={rendHr} sub="promedio flotilla" color="#4A4A8A"/>
-      <Stat label="Rend. lts/ha" value={rendHa} sub="promedio flotilla" color="#C2491F"/>
-      <Stat label="Tractores activos" value={tractores.filter(t=>t.activo).length} sub={`de ${tractores.length} total`} color="#BA7517"/>
+      <Stat label="Total litros diesel" value={totalLts.toLocaleString()} sub="consumo registrado" color="#008000"/>
+      <Stat label="Total horas" value={Number(totalHrs).toFixed(0)} sub="horas trabajadas" color="#000080"/>
+      <Stat label="Rend. lts/hr" value={rendHr} sub="promedio flotilla" color="#800080"/>
+      <Stat label="Rend. lts/ha" value={rendHa} sub="promedio flotilla" color="#C00000"/>
+      <Stat label="Tractores activos" value={tractores.filter(t=>t.activo).length} sub={`de ${tractores.length} total`} color="#808000"/>
       <Stat label="Costo mantenimientos" value={`$${costMtto.toLocaleString()}`} sub="mano obra + refacciones" color="#D4537E"/>
     </div>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16,marginBottom:16}}>
@@ -394,7 +396,7 @@ function DashboardGeneral({diesel,tractores,mtto,ordenes=[]}){
           <BarChart data={byTractor} layout="vertical" margin={{left:20,right:20,top:4,bottom:4}}>
             <CartesianGrid strokeDasharray="3 3" stroke="#eee"/>
             <XAxis type="number" tick={{fontSize:11}}/><YAxis dataKey="id" type="category" tick={{fontSize:11}} width={42}/>
-            <Tooltip formatter={v=>[`${v} lts`,'Diesel']}/><Bar dataKey="litros" fill="#2F7D4B" radius={[0,4,4,0]}/>
+            <Tooltip formatter={v=>[`${v} lts`,'Diesel']}/><Bar dataKey="litros" fill="#008000" radius={[0,4,4,0]}/>
           </BarChart>
         </ResponsiveContainer>
       </Card>
@@ -403,7 +405,7 @@ function DashboardGeneral({diesel,tractores,mtto,ordenes=[]}){
           <BarChart data={byTractor} layout="vertical" margin={{left:20,right:20,top:4,bottom:4}}>
             <CartesianGrid strokeDasharray="3 3" stroke="#eee"/>
             <XAxis type="number" tick={{fontSize:11}}/><YAxis dataKey="id" type="category" tick={{fontSize:11}} width={42}/>
-            <Tooltip formatter={v=>[`${v} lts/hr`,'Rend.']}/><Bar dataKey="lts_hr" fill="#3E6C99" radius={[0,4,4,0]}/>
+            <Tooltip formatter={v=>[`${v} lts/hr`,'Rend.']}/><Bar dataKey="lts_hr" fill="#000080" radius={[0,4,4,0]}/>
           </BarChart>
         </ResponsiveContainer>
       </Card>
@@ -414,8 +416,8 @@ function DashboardGeneral({diesel,tractores,mtto,ordenes=[]}){
           <LineChart data={tendencia}>
             <CartesianGrid strokeDasharray="3 3" stroke="#eee"/>
             <XAxis dataKey="semana" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip/><Legend/>
-            <Line type="monotone" dataKey="litros" stroke="#2F7D4B" strokeWidth={2} dot={{r:3}} name="Litros"/>
-            <Line type="monotone" dataKey="horas" stroke="#3E6C99" strokeWidth={2} dot={{r:3}} name="Horas"/>
+            <Line type="monotone" dataKey="litros" stroke="#008000" strokeWidth={2} dot={{r:3}} name="Litros"/>
+            <Line type="monotone" dataKey="horas" stroke="#000080" strokeWidth={2} dot={{r:3}} name="Horas"/>
           </LineChart>
         </ResponsiveContainer>
       </Card>
@@ -436,7 +438,7 @@ function DashboardGeneral({diesel,tractores,mtto,ordenes=[]}){
           <CartesianGrid strokeDasharray="3 3" stroke="#eee"/>
           <XAxis dataKey="campo" tick={{fontSize:12}}/><YAxis tick={{fontSize:11}}/>
           <Tooltip formatter={v=>[`${v} lts`,'Diesel']}/>
-          <Bar dataKey="litros" radius={[4,4,0,0]}>{byCampo.map(e=><Cell key={e.campo} fill={CAMPO_COLORS[e.campo]||'#2F7D4B'}/>)}</Bar>
+          <Bar dataKey="litros" radius={[4,4,0,0]}>{byCampo.map(e=><Cell key={e.campo} fill={CAMPO_COLORS[e.campo]||'#008000'}/>)}</Bar>
         </BarChart>
       </ResponsiveContainer>
     </Card>
@@ -475,8 +477,8 @@ function Presupuesto({tractores,diesel,presupuestos,setPresupuestos,loading,pued
     if(!asignado)return null
     const pct=consumido/asignado
     if(pct>=1)return{bar:'#E24B4A',badge:'danger',label:'Excedido'}
-    if(pct>=0.8)return{bar:'#BA7517',badge:'warning',label:'Por agotarse'}
-    return{bar:'#2F7D4B',badge:'success',label:'Normal'}
+    if(pct>=0.8)return{bar:'#808000',badge:'warning',label:'Por agotarse'}
+    return{bar:'#008000',badge:'success',label:'Normal'}
   }
   const tractoresConRegistros=tractores.filter(t=>diesel.some(r=>r.tractor_id===t.id)||presMap[t.id])
   const todos=tractores
@@ -499,7 +501,7 @@ function Presupuesto({tractores,diesel,presupuestos,setPresupuestos,loading,pued
         const pct=asignado>0?Math.min(consumido/asignado,1):0
         const alert=getAlert(consumido,asignado)
         const isEditing=editId===t.id
-        return <div key={t.id} style={{background:'var(--bg)',border:`0.5px solid ${alert?alert.bar+'40':'var(--border)'}`,borderRadius:4,padding:'12px 16px'}}>
+        return <div key={t.id} style={{background:'var(--bg)',border:`0.5px solid ${alert?alert.bar+'40':'var(--border)'}`,borderRadius:0,padding:'12px 16px'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
             <div style={{display:'flex',gap:10,alignItems:'center'}}>
               <span style={{fontWeight:700,fontSize:14}}>{t.id}</span>
@@ -511,19 +513,19 @@ function Presupuesto({tractores,diesel,presupuestos,setPresupuestos,loading,pued
               {isEditing?(
                 <div style={{display:'flex',gap:6,alignItems:'center'}}>
                   <input type="number" value={litros} onChange={e=>setLitros(e.target.value)} placeholder="Lts asignados" style={{width:130,padding:'4px 8px',fontSize:12}} autoFocus onKeyDown={e=>{if(e.key==='Enter')savePres(t.id)}}/>
-                  <Btn small color="#2F7D4B" onClick={()=>savePres(t.id)} disabled={saving}>Guardar</Btn>
+                  <Btn small color="#008000" onClick={()=>savePres(t.id)} disabled={saving}>Guardar</Btn>
                   <Btn small outline color="#888" onClick={()=>{setEditId(null);setLitros('')}}>✕</Btn>
                 </div>
               ):(
-                <button onClick={()=>{setEditId(t.id);setLitros(asignado||'')}} style={{fontSize:11,padding:'3px 10px',borderRadius:3,border:'0.5px solid var(--border2)',background:'none',cursor:'pointer',color:'var(--text2)'}}>
+                <button onClick={()=>{setEditId(t.id);setLitros(asignado||'')}} style={{fontSize:11,padding:'3px 10px',borderRadius:0,border:'0.5px solid var(--border2)',background:'none',cursor:'pointer',color:'var(--text2)'}}>
                   {asignado?'Editar':'+ Asignar litros'}
                 </button>
               )}
             </div>
           </div>
           {asignado>0&&<div style={{marginTop:10}}>
-            <div style={{height:8,borderRadius:2,background:'var(--bg2)',overflow:'hidden'}}>
-              <div style={{height:'100%',width:`${pct*100}%`,background:alert?.bar||'#2F7D4B',borderRadius:2,transition:'width 0.4s'}}/>
+            <div style={{height:8,borderRadius:0,background:'var(--bg2)',overflow:'hidden'}}>
+              <div style={{height:'100%',width:`${pct*100}%`,background:alert?.bar||'#008000',borderRadius:0,transition:'width 0.4s'}}/>
             </div>
             <p style={{fontSize:10,color:'var(--text3)',margin:'3px 0 0',textAlign:'right'}}>{(pct*100).toFixed(0)}% consumido · {Math.max(0,asignado-consumido).toFixed(0)} lts disponibles</p>
           </div>}
@@ -602,11 +604,11 @@ function ReporteDiesel({diesel,setDiesel,setVales,tractores,puedeEditar=false}){
         <p style={{fontSize:12,color:'var(--text3)',margin:0}}>{rows.length} registros · {totalLts.toFixed(0)} lts · {totalHrs.toFixed(1)} hrs</p>
       </div>
       <div style={{display:'flex',gap:8}}>
-        <button onClick={()=>window.print()} style={{padding:'7px 14px',borderRadius:3,background:'#3E6C99',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:500}}>Imprimir</button>
-        <button onClick={exportCSV} style={{padding:'7px 14px',borderRadius:3,background:'#2F7D4B',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:500}}>Exportar CSV</button>
+        <button onClick={()=>window.print()} style={{padding:'7px 14px',borderRadius:0,background:'#000080',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:500}}>Imprimir</button>
+        <button onClick={exportCSV} style={{padding:'7px 14px',borderRadius:0,background:'#008000',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:500}}>Exportar CSV</button>
       </div>
     </div>
-    <div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap',background:'var(--bg)',padding:'12px 14px',borderRadius:4,border:'0.5px solid var(--border)'}}>
+    <div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap',background:'var(--bg)',padding:'12px 14px',borderRadius:0,border:'0.5px solid var(--border)'}}>
       {[
         {label:'Tractor',val:filterTractor,set:setFilterTractor,opts:['Todos',...ids]},
         {label:'Campo',val:filterCampo,set:setFilterCampo,opts:['Todos',...CAMPOS]},
@@ -626,7 +628,7 @@ function ReporteDiesel({diesel,setDiesel,setVales,tractores,puedeEditar=false}){
         <input type="date" value={filterHasta} onChange={e=>setFilterHasta(e.target.value)} style={{width:'auto',padding:'6px 10px',fontSize:12}}/>
       </div>
       {(filterTractor!=='Todos'||filterCampo!=='Todos'||filterActividad!=='Todos'||filterDesde||filterHasta)&&
-        <button onClick={()=>{setFilterTractor('Todos');setFilterCampo('Todos');setFilterActividad('Todos');setFilterDesde('');setFilterHasta('')}} style={{alignSelf:'flex-end',padding:'6px 12px',borderRadius:3,border:'0.5px solid var(--border2)',background:'none',fontSize:12,cursor:'pointer',color:'var(--text2)'}}>✕ Limpiar</button>}
+        <button onClick={()=>{setFilterTractor('Todos');setFilterCampo('Todos');setFilterActividad('Todos');setFilterDesde('');setFilterHasta('')}} style={{alignSelf:'flex-end',padding:'6px 12px',borderRadius:0,border:'0.5px solid var(--border2)',background:'none',fontSize:12,cursor:'pointer',color:'var(--text2)'}}>✕ Limpiar</button>}
     </div>
     {rendimiento.length>0&&<div style={{marginBottom:20}}>
       <p style={{fontSize:13,fontWeight:600,margin:'0 0 10px'}}>Rendimiento por tractor</p>
@@ -640,17 +642,17 @@ function ReporteDiesel({diesel,setDiesel,setVales,tractores,puedeEditar=false}){
               <td style={{padding:'7px 10px',fontWeight:700}}>{r.id}</td>
               <td style={{padding:'7px 10px'}}><Badge color="gray">{r.campo}</Badge></td>
               <td style={{padding:'7px 10px',textAlign:'center'}}>{r.regs}</td>
-              <td style={{padding:'7px 10px',fontWeight:600,color:'#2F7D4B'}}>{r.litros.toFixed(0)} lts</td>
-              <td style={{padding:'7px 10px',color:'#3E6C99'}}>{r.horas.toFixed(1)} hrs</td>
-              <td style={{padding:'7px 10px',color:'#4A4A8A'}}>{r.hectareas.toFixed(1)} ha</td>
-              <td style={{padding:'7px 10px',fontWeight:600,color:r.lts_hr!=='-'&&+r.lts_hr<15?'#2F7D4B':r.lts_hr!=='-'&&+r.lts_hr<25?'#BA7517':'#E24B4A'}}>{r.lts_hr!=='-'?`${r.lts_hr} lts/hr`:'-'}</td>
-              <td style={{padding:'7px 10px',color:'#4A4A8A'}}>{r.lts_ha!=='-'?`${r.lts_ha} lts/ha`:'-'}</td>
+              <td style={{padding:'7px 10px',fontWeight:600,color:'#008000'}}>{r.litros.toFixed(0)} lts</td>
+              <td style={{padding:'7px 10px',color:'#000080'}}>{r.horas.toFixed(1)} hrs</td>
+              <td style={{padding:'7px 10px',color:'#800080'}}>{r.hectareas.toFixed(1)} ha</td>
+              <td style={{padding:'7px 10px',fontWeight:600,color:r.lts_hr!=='-'&&+r.lts_hr<15?'#008000':r.lts_hr!=='-'&&+r.lts_hr<25?'#808000':'#E24B4A'}}>{r.lts_hr!=='-'?`${r.lts_hr} lts/hr`:'-'}</td>
+              <td style={{padding:'7px 10px',color:'#800080'}}>{r.lts_ha!=='-'?`${r.lts_ha} lts/ha`:'-'}</td>
             </tr>)}
             <tr style={{borderTop:'1.5px solid var(--border)',background:'var(--bg2)'}}>
               <td colSpan={3} style={{padding:'7px 10px',fontWeight:600,fontSize:12}}>TOTALES</td>
-              <td style={{padding:'7px 10px',fontWeight:700,color:'#2F7D4B'}}>{totalLts.toFixed(0)} lts</td>
-              <td style={{padding:'7px 10px',fontWeight:700,color:'#3E6C99'}}>{totalHrs.toFixed(1)} hrs</td>
-              <td style={{padding:'7px 10px',fontWeight:700,color:'#4A4A8A'}}>{totalHas.toFixed(1)} ha</td>
+              <td style={{padding:'7px 10px',fontWeight:700,color:'#008000'}}>{totalLts.toFixed(0)} lts</td>
+              <td style={{padding:'7px 10px',fontWeight:700,color:'#000080'}}>{totalHrs.toFixed(1)} hrs</td>
+              <td style={{padding:'7px 10px',fontWeight:700,color:'#800080'}}>{totalHas.toFixed(1)} ha</td>
               <td colSpan={2}></td>
             </tr>
           </tbody>
@@ -673,21 +675,21 @@ function ReporteDiesel({diesel,setDiesel,setVales,tractores,puedeEditar=false}){
               <td style={{padding:'7px 10px',fontWeight:600}}>{r.tractor_id}</td>
               <td style={{padding:'7px 10px'}}><Badge color="info">{r.campo}</Badge></td>
               <td style={{padding:'7px 10px'}}>{r.actividad}</td>
-              <td style={{padding:'7px 10px',fontWeight:600,color:'#2F7D4B'}}>{r.litros}</td>
+              <td style={{padding:'7px 10px',fontWeight:600,color:'#008000'}}>{r.litros}</td>
               <td style={{padding:'7px 10px'}}>{r.horas||'-'}</td>
               <td style={{padding:'7px 10px'}}>{r.hectareas||'-'}</td>
-              <td style={{padding:'7px 10px',color:'#3E6C99'}}>{lhr}</td>
-              <td style={{padding:'7px 10px',color:'#4A4A8A'}}>{lha}</td>
+              <td style={{padding:'7px 10px',color:'#000080'}}>{lhr}</td>
+              <td style={{padding:'7px 10px',color:'#800080'}}>{lha}</td>
               <td style={{padding:'7px 10px',color:'var(--text2)'}}>{r.operador||'-'}</td>
               <td style={{padding:'7px 10px'}}>{r.turno||'-'}</td>
-              {puedeEditar&&<td style={{padding:'7px 10px'}}><button onClick={()=>setEdit({...r,litros:String(r.litros??''),horas:r.horas??'',hectareas:r.hectareas??'',operador:r.operador||'',turno:r.turno||''})} style={{background:'none',border:'0.5px solid var(--border)',borderRadius:3,color:'#3E6C99',cursor:'pointer',fontSize:12,padding:'3px 8px'}}>Editar</button></td>}
+              {puedeEditar&&<td style={{padding:'7px 10px'}}><button onClick={()=>setEdit({...r,litros:String(r.litros??''),horas:r.horas??'',hectareas:r.hectareas??'',operador:r.operador||'',turno:r.turno||''})} style={{background:'none',border:'0.5px solid var(--border)',borderRadius:0,color:'#000080',cursor:'pointer',fontSize:12,padding:'3px 8px'}}>Editar</button></td>}
             </tr>
           })}
         </tbody>
       </table>
     </div>}
     {edit&&<Modal title={`Editar registro · ${edit.tractor_id}`} onClose={()=>setEdit(null)}>
-      {edit.vale_id&&<p style={{fontSize:12,color:'#3C3489',background:'#ECECF5',borderRadius:3,padding:'8px 10px',marginTop:0}}>Este registro ejecutó un vale; si cambias los litros también se actualizan en el vale.</p>}
+      {edit.vale_id&&<p style={{fontSize:12,color:'#3C3489',background:'#E0C0E0',borderRadius:0,padding:'8px 10px',marginTop:0}}>Este registro ejecutó un vale; si cambias los litros también se actualizan en el vale.</p>}
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 12px'}}>
         <Field label="Fecha"><input type="date" value={edit.fecha} onChange={e=>setEdit(x=>({...x,fecha:e.target.value}))}/></Field>
         <Field label="Campo"><select value={edit.campo||''} onChange={e=>setEdit(x=>({...x,campo:e.target.value}))}>{CAMPOS.map(c=><option key={c}>{c}</option>)}</select></Field>
@@ -874,14 +876,14 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
         <Btn small outline onClick={()=>window.print()}>Imprimir</Btn>
         <Btn small outline onClick={exportPDF}>PDF</Btn>
         <Btn small outline onClick={exportExcel}>Excel</Btn>
-      {(puedeEditar||soloVale)&&<Btn onClick={()=>{setForm(formVacio());setShowForm(true)}} color="#2F7D4B">{soloVale?'+ Cargar con vale':'+ Nuevo registro'}</Btn>}
+      {(puedeEditar||soloVale)&&<Btn onClick={()=>{setForm(formVacio());setShowForm(true)}} color="#008000">{soloVale?'+ Cargar con vale':'+ Nuevo registro'}</Btn>}
       </div>
     </div>
     <p className="print-only" style={{margin:'0 0 8px',fontSize:12}}>{filtroTxt} · {rows.length} registros · {totL.toFixed(0)} L</p>
     <div className="no-print" style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap',alignItems:'center'}}>
       <label style={{fontSize:12,color:'var(--text3)'}}>Desde</label><input type="date" value={fDesde} onChange={e=>setFDesde(e.target.value)} style={{width:'auto',padding:'6px 10px'}}/>
       <label style={{fontSize:12,color:'var(--text3)'}}>Hasta</label><input type="date" value={fHasta} onChange={e=>setFHasta(e.target.value)} style={{width:'auto',padding:'6px 10px'}}/>
-      {(fDesde||fHasta)&&<button onClick={()=>{setFDesde('');setFHasta('')}} style={{padding:'6px 10px',borderRadius:3,border:'0.5px solid var(--border)',background:'none',cursor:'pointer',fontSize:12}}>Limpiar fechas</button>}
+      {(fDesde||fHasta)&&<button onClick={()=>{setFDesde('');setFHasta('')}} style={{padding:'6px 10px',borderRadius:0,border:'0.5px solid var(--border)',background:'none',cursor:'pointer',fontSize:12}}>Limpiar fechas</button>}
       <select value={filterCampo} onChange={e=>setFilterCampo(e.target.value)} style={{width:'auto',padding:'7px 12px'}}>
         <option>Todos</option>{CAMPOS.map(c=><option key={c}>{c}</option>)}
       </select>
@@ -906,25 +908,25 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
               <td style={{padding:'8px 10px',fontWeight:600}}>{r.tractor_id}</td>
               <td style={{padding:'8px 10px'}}><Badge color="info">{r.campo}</Badge></td>
               <td style={{padding:'8px 10px'}}>{r.actividad}</td>
-              <td style={{padding:'8px 10px',fontWeight:600,color:'#2F7D4B'}}>{r.litros}</td>
+              <td style={{padding:'8px 10px',fontWeight:600,color:'#008000'}}>{r.litros}</td>
               <td style={{padding:'8px 10px',whiteSpace:'nowrap',fontSize:12}}>{r.odometro_desp_ini!=null?`${r.odometro_desp_ini} → ${r.odometro_desp_fin}`:'-'}</td>
-              <td style={{padding:'8px 10px',whiteSpace:'nowrap',fontSize:12}}>{r.horometro_ini!=null?`${r.horometro_ini} → ${r.horometro_fin??'…'}`:'-'}{abierta&&(puedeEditar||soloVale)&&<> <button onClick={()=>{setCerrar(r);setCerrarVal('')}} style={{background:'#FAEEDA',color:'#854F0B',border:'none',borderRadius:2,fontSize:11,padding:'1px 6px',cursor:'pointer'}}>Cerrar jornada</button></>}</td>
+              <td style={{padding:'8px 10px',whiteSpace:'nowrap',fontSize:12}}>{r.horometro_ini!=null?`${r.horometro_ini} → ${r.horometro_fin??'…'}`:'-'}{abierta&&(puedeEditar||soloVale)&&<> <button onClick={()=>{setCerrar(r);setCerrarVal('')}} style={{background:'#FFFBD0',color:'#854F0B',border:'none',borderRadius:0,fontSize:11,padding:'1px 6px',cursor:'pointer'}}>Cerrar jornada</button></>}</td>
               <td style={{padding:'8px 10px'}}>{r.horas||'-'}</td>
               <td style={{padding:'8px 10px'}}>{r.hectareas||'-'}</td>
-              <td style={{padding:'8px 10px',color:'#3E6C99',fontWeight:500}}>{lhr}</td>
-              <td style={{padding:'8px 10px',color:'#4A4A8A',fontWeight:500}}>{lha}</td>
+              <td style={{padding:'8px 10px',color:'#000080',fontWeight:500}}>{lhr}</td>
+              <td style={{padding:'8px 10px',color:'#800080',fontWeight:500}}>{lha}</td>
               <td style={{padding:'8px 10px',whiteSpace:'nowrap'}}>{r.vale_id?<Badge color="purple">{folioVale(r.vale_id)}</Badge>:'-'}</td>
               <td style={{padding:'8px 10px',color:'var(--text2)',fontSize:12}}>{r.operador}</td>
               <td style={{padding:'8px 10px'}}>{puedeEditar&&<button onClick={()=>handleDelete(r)} style={{background:'none',border:'none',color:'var(--text3)',cursor:'pointer',fontSize:16}}></button>}</td>
             </tr>
           })}
-          <tr style={{background:'var(--bg2)',fontWeight:700}}><td colSpan={4} style={{padding:'8px 10px'}}>TOTALES ({rows.length})</td><td style={{padding:'8px 10px',color:'#2F7D4B'}}>{totL.toFixed(0)}</td><td colSpan={2}></td><td style={{padding:'8px 10px'}}>{totH.toFixed(1)}</td><td style={{padding:'8px 10px'}}>{totHa.toFixed(1)}</td><td colSpan={5}></td></tr>
+          <tr style={{background:'var(--bg2)',fontWeight:700}}><td colSpan={4} style={{padding:'8px 10px'}}>TOTALES ({rows.length})</td><td style={{padding:'8px 10px',color:'#008000'}}>{totL.toFixed(0)}</td><td colSpan={2}></td><td style={{padding:'8px 10px'}}>{totH.toFixed(1)}</td><td style={{padding:'8px 10px'}}>{totHa.toFixed(1)}</td><td colSpan={5}></td></tr>
         </tbody>
       </table>
     </div>}
     {showForm&&<Modal title="Nuevo registro de diesel" onClose={()=>setShowForm(false)}>
-      {soloVale&&sinVales&&<div style={{background:'#FCEBEB',color:'#A32D2D',borderRadius:3,padding:'10px 12px',marginBottom:12,fontSize:13}}>No hay vales. Pide al administrador que genere uno.</div>}
-      {!sinVales&&<div style={{background:'#ECECF5',borderRadius:3,padding:'10px 12px',marginBottom:12}}>
+      {soloVale&&sinVales&&<div style={{background:'#FFC8C8',color:'#800000',borderRadius:0,padding:'10px 12px',marginBottom:12,fontSize:13}}>No hay vales. Pide al administrador que genere uno.</div>}
+      {!sinVales&&<div style={{background:'#E0C0E0',borderRadius:0,padding:'10px 12px',marginBottom:12}}>
         <Field label={soloVale?'Vale (obligatorio)':'Cargar con vale (opcional)'}>
           <select value={form.vale_id} onChange={e=>elegirVale(e.target.value)}>
             <option value="">{soloVale?'Selecciona un vale…':'Sin vale'}</option>
@@ -932,8 +934,8 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
           </select>
         </Field>
         {valeForm&&<p style={{margin:0,fontSize:12,color:'#3C3489'}}>Generado por <strong>{valeForm.generado_por}</strong> · Autoriza {valeForm.litros_autorizados} L{valeForm.motivo?` · ${valeForm.motivo}`:''}.
-          {mismaPersona(valeForm.generado_por,nombre)&&<span style={{color:'#A32D2D',fontWeight:600}}> Tú generaste este vale: debe ejecutarlo otra persona.</span>}
-          {Number(form.litros)>Number(valeForm.litros_autorizados)&&<span style={{color:'#A32D2D',fontWeight:600}}> Los litros exceden lo autorizado.</span>}</p>}
+          {mismaPersona(valeForm.generado_por,nombre)&&<span style={{color:'#800000',fontWeight:600}}> Tú generaste este vale: debe ejecutarlo otra persona.</span>}
+          {Number(form.litros)>Number(valeForm.litros_autorizados)&&<span style={{color:'#800000',fontWeight:600}}> Los litros exceden lo autorizado.</span>}</p>}
       </div>}
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 12px'}}>
         <Field label="Fecha"><input type="date" value={form.fecha} onChange={e=>setForm(f=>({...f,fecha:e.target.value}))}/></Field>
@@ -962,19 +964,19 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
           </select>
         </Field>
       </div>
-      <div style={{background:'var(--bg2)',borderRadius:3,padding:'10px 12px 2px',marginBottom:12}}>
+      <div style={{background:'var(--bg2)',borderRadius:0,padding:'10px 12px 2px',marginBottom:12}}>
         <p style={{margin:'0 0 8px',fontSize:12,fontWeight:600,color:'var(--text2)'}}>Máquina despachadora (esta carga)</p>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'0 12px'}}>
           <Field label="Odómetro inicial *"><input type="number" step="0.1" value={form.odometro_desp_ini} onChange={e=>setForm(f=>({...f,odometro_desp_ini:e.target.value}))}/></Field>
           <Field label="Odómetro final *"><input type="number" step="0.1" value={form.odometro_desp_fin} onChange={e=>setForm(f=>({...f,odometro_desp_fin:e.target.value}))}/></Field>
           <Field label="Litros diesel *"><input type="number" placeholder="0" value={form.litros} onChange={e=>setForm(f=>({...f,litros:e.target.value}))}/></Field>
         </div>
-        {difOdo!=null&&<p style={{margin:'-4px 0 10px',fontSize:12,color:difOdo<0?'#A32D2D':'var(--text2)'}}>
+        {difOdo!=null&&<p style={{margin:'-4px 0 10px',fontSize:12,color:difOdo<0?'#800000':'var(--text2)'}}>
           {difOdo<0?'El odómetro final es menor al inicial.':`El odómetro marca ${difOdo.toFixed(1)} L despachados.`}
-          {difOdo>=0&&form.litros===''&&<> <button onClick={()=>setForm(f=>({...f,litros:String(Math.round(difOdo*10)/10)}))} style={{background:'none',border:'none',color:'#3E6C99',cursor:'pointer',fontSize:12,textDecoration:'underline'}}>Usar como litros</button></>}
-          {descuadre&&<span style={{color:'#A32D2D',fontWeight:600}}> Los litros capturados no coinciden con el odómetro.</span>}</p>}
+          {difOdo>=0&&form.litros===''&&<> <button onClick={()=>setForm(f=>({...f,litros:String(Math.round(difOdo*10)/10)}))} style={{background:'none',border:'none',color:'#000080',cursor:'pointer',fontSize:12,textDecoration:'underline'}}>Usar como litros</button></>}
+          {descuadre&&<span style={{color:'#800000',fontWeight:600}}> Los litros capturados no coinciden con el odómetro.</span>}</p>}
       </div>
-      <div style={{background:'var(--bg2)',borderRadius:3,padding:'10px 12px 2px',marginBottom:12}}>
+      <div style={{background:'var(--bg2)',borderRadius:0,padding:'10px 12px 2px',marginBottom:12}}>
         <p style={{margin:'0 0 8px',fontSize:12,fontWeight:600,color:'var(--text2)'}}>Horómetro del tractor (jornada)</p>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'0 12px'}}>
           <Field label="Horómetro inicial *"><input type="number" step="0.1" value={form.horometro_ini} onChange={e=>setForm(f=>({...f,horometro_ini:e.target.value}))}/></Field>
@@ -982,20 +984,20 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
           <Field label="Horas trabajadas"><input type="number" step="0.1" value={horasCalc!=null&&horasCalc>=0?horasCalc:form.horas} readOnly={horasCalc!=null&&horasCalc>=0} onChange={e=>setForm(f=>({...f,horas:e.target.value}))} placeholder="0.0"/></Field>
         </div>
         {(()=>{const ck=chequeoHoro(form.tractor_id,form.horometro_ini,form.fecha,diesel,tractores);const ck2=form.horometro_fin!==''&&form.horometro_ini!==''&&Number(form.horometro_fin)-Number(form.horometro_ini)>24?{msg:`La jornada marca ${Math.round((Number(form.horometro_fin)-Number(form.horometro_ini))*10)/10} h; es más de 24 h en un día.`}:null
-          return [ck,ck2].filter(Boolean).map((c,i)=><p key={i} style={{margin:'0 0 10px',fontSize:12,fontWeight:600,color:'#A32D2D',background:'#FCEBEB',borderRadius:3,padding:'6px 10px'}}>⚠ {c.msg}</p>)})()}
+          return [ck,ck2].filter(Boolean).map((c,i)=><p key={i} style={{margin:'0 0 10px',fontSize:12,fontWeight:600,color:'#800000',background:'#FFC8C8',borderRadius:0,padding:'6px 10px'}}>⚠ {c.msg}</p>)})()}
         {(()=>{if(!form.tractor_id||form.horometro_ini==='')return null;const x=calcServicios(tractores,diesel,ordenes,{id:form.tractor_id,h:form.horometro_fin!==''?form.horometro_fin:form.horometro_ini}).find(y=>y.t.id===form.tractor_id);if(!x||x.estado==='Al corriente')return null
-          return <p style={{margin:'0 0 10px',fontSize:12,fontWeight:600,color:x.estado==='Vencido'?'#A32D2D':'#854F0B',background:x.estado==='Vencido'?'#FCEBEB':'#FAEEDA',borderRadius:3,padding:'6px 10px'}}>{form.tractor_id}: servicio preventivo de {x.intervalo} h {x.estado==='Vencido'?`VENCIDO (pasado ${Math.abs(x.faltan)} h)`:`próximo (faltan ${x.faltan} h)`}{x.ot?` · ya tiene OT ${folioOT(x.ot.id)}`:'. Avisa al programador.'}</p>})()}
+          return <p style={{margin:'0 0 10px',fontSize:12,fontWeight:600,color:x.estado==='Vencido'?'#800000':'#854F0B',background:x.estado==='Vencido'?'#FFC8C8':'#FFFBD0',borderRadius:0,padding:'6px 10px'}}>{form.tractor_id}: servicio preventivo de {x.intervalo} h {x.estado==='Vencido'?`VENCIDO (pasado ${Math.abs(x.faltan)} h)`:`próximo (faltan ${x.faltan} h)`}{x.ot?` · ya tiene OT ${folioOT(x.ot.id)}`:'. Avisa al programador.'}</p>})()}
         <p style={{margin:'-4px 0 10px',fontSize:11,color:'var(--text3)'}}>Si aún no termina la jornada, deja el final vacío y ciérralo después desde la tabla.</p>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 12px'}}>
         <Field label="Hectáreas"><input type="number" step="0.1" placeholder="0.0" value={form.hectareas} onChange={e=>setForm(f=>({...f,hectareas:e.target.value}))}/></Field>
         <Field label="Operador"><input type="text" placeholder="Nombre del operador" value={form.operador} onChange={e=>setForm(f=>({...f,operador:e.target.value}))}/></Field>
       </div>
-      {alertaPresupuesto&&<div style={{background:alertaPresupuesto.tipo==='danger'?'#FCEBEB':'#FAEEDA',border:`1px solid ${alertaPresupuesto.tipo==='danger'?'#F09595':'#E5C17A'}`,borderRadius:3,padding:'10px 12px',marginBottom:12,fontSize:13,color:alertaPresupuesto.tipo==='danger'?'#A32D2D':'#854F0B'}}>{alertaPresupuesto.msg}</div>}
-      {form.litros&&horasEfectivas>0&&<div style={{background:'var(--bg2)',borderRadius:3,padding:10,marginBottom:12,fontSize:13}}>
+      {alertaPresupuesto&&<div style={{background:alertaPresupuesto.tipo==='danger'?'#FFC8C8':'#FFFBD0',border:`1px solid ${alertaPresupuesto.tipo==='danger'?'#800000':'#E5C17A'}`,borderRadius:0,padding:'10px 12px',marginBottom:12,fontSize:13,color:alertaPresupuesto.tipo==='danger'?'#800000':'#854F0B'}}>{alertaPresupuesto.msg}</div>}
+      {form.litros&&horasEfectivas>0&&<div style={{background:'var(--bg2)',borderRadius:0,padding:10,marginBottom:12,fontSize:13}}>
         <strong>Rendimiento calculado:</strong>{' '}
-        <span style={{color:'#3E6C99'}}>{(form.litros/horasEfectivas).toFixed(1)} lts/hr</span>
-        {form.hectareas>0&&<> · <span style={{color:'#4A4A8A'}}>{(form.litros/form.hectareas).toFixed(1)} lts/ha</span></>}
+        <span style={{color:'#000080'}}>{(form.litros/horasEfectivas).toFixed(1)} lts/hr</span>
+        {form.hectareas>0&&<> · <span style={{color:'#800080'}}>{(form.litros/form.hectareas).toFixed(1)} lts/ha</span></>}
       </div>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:4}}>
         <Btn outline color="#888" onClick={()=>setShowForm(false)}>Cancelar</Btn>
@@ -1005,7 +1007,7 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
     {cerrar&&<Modal title={`Cerrar jornada · ${cerrar.tractor_id}`} onClose={()=>setCerrar(null)}>
       <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 10px'}}>Horómetro inicial: <strong>{cerrar.horometro_ini}</strong> ({cerrar.fecha})</p>
       <Field label="Horómetro final"><input type="number" step="0.1" value={cerrarVal} onChange={e=>setCerrarVal(e.target.value)} autoFocus/></Field>
-      {cerrarVal!==''&&Number(cerrarVal)>=Number(cerrar.horometro_ini)&&<p style={{fontSize:12,color:'#1E5A36'}}>Horas trabajadas: {(Math.round((Number(cerrarVal)-Number(cerrar.horometro_ini))*10)/10)}</p>}
+      {cerrarVal!==''&&Number(cerrarVal)>=Number(cerrar.horometro_ini)&&<p style={{fontSize:12,color:'#006000'}}>Horas trabajadas: {(Math.round((Number(cerrarVal)-Number(cerrar.horometro_ini))*10)/10)}</p>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><Btn outline color="#888" onClick={()=>setCerrar(null)}>Cancelar</Btn><Btn onClick={cerrarJornada}>Guardar</Btn></div>
     </Modal>}
   </div>
@@ -1091,20 +1093,20 @@ function Mantenimientos({mtto,setMtto,tractores,loading,puedeEditar=true}){
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
       <div>
         <h2 style={{fontFamily:'var(--font-titulo)',textTransform:'uppercase',letterSpacing:'.03em',fontSize:22,fontWeight:700,margin:'0 0 2px'}}>Mantenimientos</h2>
-        <p style={{fontSize:12,color:'var(--text3)',margin:0}}>{rows.length} registros · Costo: <strong style={{color:'#3E6C99'}}>${totalCosto.toLocaleString()}</strong></p>
+        <p style={{fontSize:12,color:'var(--text3)',margin:0}}>{rows.length} registros · Costo: <strong style={{color:'#000080'}}>${totalCosto.toLocaleString()}</strong></p>
       </div>
-      {puedeEditar&&<Btn onClick={openNew} color="#3E6C99">+ Nuevo mantenimiento</Btn>}
+      {puedeEditar&&<Btn onClick={openNew} color="#000080">+ Nuevo mantenimiento</Btn>}
     </div>
 
     {/* Filtro por estado */}
     <div style={{display:'flex',gap:8,marginBottom:12,flexWrap:'wrap'}}>
       {['Todos','En proceso','Completado','Pendiente','Cancelado'].map(e=>(
-        <button key={e} onClick={()=>setFilterEstado(e)} style={{padding:'6px 14px',borderRadius:3,cursor:'pointer',fontSize:12,fontWeight:500,border:filterEstado===e?'1.5px solid #3E6C99':'0.5px solid var(--border)',background:filterEstado===e?'#E6EDF4':'transparent',color:filterEstado===e?'#27496D':'var(--text2)'}}>{e}</button>
+        <button key={e} onClick={()=>setFilterEstado(e)} style={{padding:'6px 14px',borderRadius:0,cursor:'pointer',fontSize:12,fontWeight:500,border:filterEstado===e?'1.5px solid #000080':'0.5px solid var(--border)',background:filterEstado===e?'#A6CAF0':'transparent',color:filterEstado===e?'#000060':'var(--text2)'}}>{e}</button>
       ))}
     </div>
 
     {/* Filtros avanzados */}
-    <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'12px 14px',marginBottom:14,display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end'}}>
+    <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'12px 14px',marginBottom:14,display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end'}}>
       <div style={{display:'flex',flexDirection:'column',gap:3}}>
         <label style={{fontSize:11,color:'var(--text3)'}}>Campo</label>
         <select value={filterCampo} onChange={e=>setFilterCampo(e.target.value)} style={{width:'auto',padding:'6px 10px',fontSize:12}}>
@@ -1131,13 +1133,13 @@ function Mantenimientos({mtto,setMtto,tractores,loading,puedeEditar=true}){
         <label style={{fontSize:11,color:'var(--text3)'}}>Hasta</label>
         <input type="date" value={filterHasta} onChange={e=>setFilterHasta(e.target.value)} style={{width:'auto',padding:'6px 10px',fontSize:12}}/>
       </div>
-      {hayFiltros&&<button onClick={limpiarFiltros} style={{alignSelf:'flex-end',padding:'6px 12px',borderRadius:3,border:'0.5px solid var(--border2)',background:'none',fontSize:12,cursor:'pointer',color:'var(--text2)'}}>✕ Limpiar</button>}
+      {hayFiltros&&<button onClick={limpiarFiltros} style={{alignSelf:'flex-end',padding:'6px 12px',borderRadius:0,border:'0.5px solid var(--border2)',background:'none',fontSize:12,cursor:'pointer',color:'var(--text2)'}}>✕ Limpiar</button>}
     </div>
     {loading?<Spinner/>:rows.length===0?<EmptyState msg="Sin mantenimientos con los filtros seleccionados."/>:
     <div style={{display:'flex',flexDirection:'column',gap:12}}>
       {rows.map(m=>{
         const tractor=tractorMap[m.tractor_id]
-        return <div key={m.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'14px 16px'}}>
+        return <div key={m.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'14px 16px'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
             <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
               <span style={{fontSize:16,fontWeight:700}}>{m.tractor_id}</span>
@@ -1147,7 +1149,7 @@ function Mantenimientos({mtto,setMtto,tractores,loading,puedeEditar=true}){
             </div>
             <div style={{display:'flex',gap:6,alignItems:'center'}}>
               <span style={{fontSize:12,color:'var(--text3)'}}>{m.fecha}</span>
-              {puedeEditar&&<button onClick={()=>openEdit(m)} style={{background:'none',border:'0.5px solid var(--border)',borderRadius:3,color:'#3E6C99',cursor:'pointer',fontSize:12,padding:'3px 8px',fontWeight:500}}>Editar</button>}
+              {puedeEditar&&<button onClick={()=>openEdit(m)} style={{background:'none',border:'0.5px solid var(--border)',borderRadius:0,color:'#000080',cursor:'pointer',fontSize:12,padding:'3px 8px',fontWeight:500}}>Editar</button>}
               {puedeEditar&&<button onClick={()=>handleDelete(m.id)} style={{background:'none',border:'none',color:'var(--text3)',cursor:'pointer',fontSize:16}}></button>}
             </div>
           </div>
@@ -1155,18 +1157,18 @@ function Mantenimientos({mtto,setMtto,tractores,loading,puedeEditar=true}){
         {m.observaciones&&<p style={{margin:'0 0 8px',fontSize:13,color:'var(--text2)'}}>{m.observaciones}</p>}
         <div style={{display:'flex',gap:16,fontSize:13,color:'var(--text2)',flexWrap:'wrap'}}>
           {m.tecnico&&<span><strong style={{color:'var(--text)'}}>{m.tecnico}</strong></span>}
-          <span>M.O.: <strong style={{color:'#2F7D4B'}}>${Number(m.mano_obra).toLocaleString()}</strong></span>
-          <span>Ref.: <strong style={{color:'#C2491F'}}>${Number(m.refacciones).toLocaleString()}</strong></span>
+          <span>M.O.: <strong style={{color:'#008000'}}>${Number(m.mano_obra).toLocaleString()}</strong></span>
+          <span>Ref.: <strong style={{color:'#C00000'}}>${Number(m.refacciones).toLocaleString()}</strong></span>
           <span style={{fontWeight:600,color:'var(--text)'}}>Total: ${(Number(m.mano_obra)+Number(m.refacciones)).toLocaleString()}</span>
         </div>
         <div style={{display:'flex',alignItems:'center',gap:6,marginTop:8}}>
           <span style={{fontSize:11,color:'var(--text3)'}}>Cambiar estado:</span>
-          <select value={m.estado} onChange={e=>handleChangeEstado(m.id,e.target.value)} style={{padding:'4px 10px',borderRadius:3,fontSize:12,cursor:'pointer',border:'0.5px solid var(--border2)',background:'var(--bg2)',color:'var(--text)'}}>
+          <select value={m.estado} onChange={e=>handleChangeEstado(m.id,e.target.value)} style={{padding:'4px 10px',borderRadius:0,fontSize:12,cursor:'pointer',border:'0.5px solid var(--border2)',background:'var(--bg2)',color:'var(--text)'}}>
             {['En proceso','Completado','Pendiente','Cancelado'].map(s=><option key={s}>{s}</option>)}
           </select>
         </div>
         {m.fotos?.length>0&&<div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
-          {m.fotos.map((url,i)=><img key={i} src={url} alt="" style={{width:80,height:60,objectFit:'cover',borderRadius:3,border:'0.5px solid var(--border)'}}/>)}
+          {m.fotos.map((url,i)=><img key={i} src={url} alt="" style={{width:80,height:60,objectFit:'cover',borderRadius:0,border:'0.5px solid var(--border)'}}/>)}
         </div>}
         </div>
       })}
@@ -1183,7 +1185,7 @@ function Mantenimientos({mtto,setMtto,tractores,loading,puedeEditar=true}){
         <Field label="Tipo"><select value={form.tipo} onChange={e=>setForm(f=>({...f,tipo:e.target.value}))}>{TIPOS_MTTO.map(t=><option key={t}>{t}</option>)}</select></Field>
         <Field label="Estado"><select value={form.estado} onChange={e=>setForm(f=>({...f,estado:e.target.value}))}>{['En proceso','Completado','Pendiente','Cancelado'].map(s=><option key={s}>{s}</option>)}</select></Field>
       </div>
-      {form.tipo!=='Preventivo'&&<div style={{background:'var(--bg2)',borderRadius:3,padding:'10px 12px',marginBottom:12}}>
+      {form.tipo!=='Preventivo'&&<div style={{background:'var(--bg2)',borderRadius:0,padding:'10px 12px',marginBottom:12}}>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 12px'}}>
           <Field label="Causa de la falla"><select value={form.causa} onChange={e=>setForm(f=>({...f,causa:e.target.value}))}>{CAUSAS.map(c=><option key={c}>{c}</option>)}</select></Field>
           {form.causa==='Mala operación'&&<Field label="Motivo"><select value={form.causa_detalle} onChange={e=>setForm(f=>({...f,causa_detalle:e.target.value}))}><option value="">Seleccionar…</option>{SUBCAUSAS_OP.map(c=><option key={c}>{c}</option>)}</select></Field>}
@@ -1203,22 +1205,22 @@ function Mantenimientos({mtto,setMtto,tractores,loading,puedeEditar=true}){
         <Field label="Mano de obra ($)"><input type="number" placeholder="0" value={form.mano_obra} onChange={e=>setForm(f=>({...f,mano_obra:e.target.value}))}/></Field>
         <Field label="Refacciones ($)"><input type="number" placeholder="0" value={form.refacciones} onChange={e=>setForm(f=>({...f,refacciones:e.target.value}))}/></Field>
       </div>
-      {(form.mano_obra||form.refacciones)&&<div style={{background:'var(--bg2)',borderRadius:3,padding:10,marginBottom:12,fontSize:13}}>Total: <strong style={{color:'#2F7D4B'}}>${((+form.mano_obra||0)+(+form.refacciones||0)).toLocaleString()}</strong></div>}
+      {(form.mano_obra||form.refacciones)&&<div style={{background:'var(--bg2)',borderRadius:0,padding:10,marginBottom:12,fontSize:13}}>Total: <strong style={{color:'#008000'}}>${((+form.mano_obra||0)+(+form.refacciones||0)).toLocaleString()}</strong></div>}
       <Field label="Observaciones"><textarea value={form.observaciones} rows={2} onChange={e=>setForm(f=>({...f,observaciones:e.target.value}))} style={{resize:'vertical'}}/></Field>
       <Field label="Fotos del trabajo">
-        <label style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 16px',border:'1px dashed var(--border2)',borderRadius:3,cursor:'pointer',fontSize:13,color:'var(--text2)'}}>
+        <label style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 16px',border:'1px dashed var(--border2)',borderRadius:0,cursor:'pointer',fontSize:13,color:'var(--text2)'}}>
           Subir fotos<input type="file" accept="image/*" multiple onChange={handleFotos} style={{display:'none'}}/>
         </label>
         {fotoPreviews.length>0&&<div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap'}}>
           {fotoPreviews.map((url,i)=><div key={i} style={{position:'relative'}}>
-            <img src={url} alt="" style={{width:72,height:56,objectFit:'cover',borderRadius:3}}/>
+            <img src={url} alt="" style={{width:72,height:56,objectFit:'cover',borderRadius:0}}/>
             <button onClick={()=>{const removed=fotoPreviews[i];setFotoPreviews(p=>p.filter((_,j)=>j!==i));if(removed?.startsWith('blob:')){const blobIdx=fotoPreviews.slice(0,i).filter(u=>u.startsWith('blob:')).length;setPendingFiles(p=>p.filter((_,j)=>j!==blobIdx))}}} style={{position:'absolute',top:-4,right:-4,background:'#E24B4A',color:'#fff',border:'none',borderRadius:'50%',width:16,height:16,fontSize:10,cursor:'pointer'}}>×</button>
           </div>)}
         </div>}
       </Field>
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}>
         <Btn outline color="#888" onClick={()=>setShowForm(false)}>Cancelar</Btn>
-        <Btn color="#3E6C99" onClick={handleSubmit} disabled={saving}>{saving?'Subiendo y guardando...':(editId?'Guardar cambios':'Guardar mantenimiento')}</Btn>
+        <Btn color="#000080" onClick={handleSubmit} disabled={saving}>{saving?'Subiendo y guardando...':(editId?'Guardar cambios':'Guardar mantenimiento')}</Btn>
       </div>
     </Modal>}
   </div>
@@ -1246,28 +1248,28 @@ function Analisis({diesel,tractores,mtto}){
     <h2 style={{fontFamily:'var(--font-titulo)',textTransform:'uppercase',letterSpacing:'.03em',fontSize:22,fontWeight:700,margin:'0 0 16px'}}>Análisis por tractor</h2>
     {stats.length===0?<EmptyState msg="Sin datos suficientes para el análisis."/>:<>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(230px,1fr))',gap:12,marginBottom:20}}>
-        {stats.map(t=><div key={t.id} onClick={()=>setSelected(selected===t.id?null:t.id)} style={{background:'var(--bg)',borderRadius:4,padding:'14px 16px',cursor:'pointer',border:selected===t.id?'2px solid #2F7D4B':'0.5px solid var(--border)',transition:'border-color 0.15s'}}>
+        {stats.map(t=><div key={t.id} onClick={()=>setSelected(selected===t.id?null:t.id)} style={{background:'var(--bg)',borderRadius:0,padding:'14px 16px',cursor:'pointer',border:selected===t.id?'2px solid #008000':'0.5px solid var(--border)',transition:'border-color 0.15s'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:6}}>
             <span style={{fontSize:17,fontWeight:700}}>{t.id}</span>
             <Badge color={catColor(t.lts_hr)}>{catLabel(t.lts_hr)}</Badge>
           </div>
           <div style={{marginBottom:8}}><Badge color="gray">{t.campo}</Badge></div>
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}>
-            <div><p style={{fontSize:10,color:'var(--text3)',margin:0}}>Total lts</p><p style={{fontSize:15,fontWeight:700,margin:0,color:'#2F7D4B'}}>{t.lts}</p></div>
-            <div><p style={{fontSize:10,color:'var(--text3)',margin:0}}>Lts/hr</p><p style={{fontSize:15,fontWeight:700,margin:0,color:'#3E6C99'}}>{t.lts_hr||'—'}</p></div>
+            <div><p style={{fontSize:10,color:'var(--text3)',margin:0}}>Total lts</p><p style={{fontSize:15,fontWeight:700,margin:0,color:'#008000'}}>{t.lts}</p></div>
+            <div><p style={{fontSize:10,color:'var(--text3)',margin:0}}>Lts/hr</p><p style={{fontSize:15,fontWeight:700,margin:0,color:'#000080'}}>{t.lts_hr||'—'}</p></div>
             <div><p style={{fontSize:10,color:'var(--text3)',margin:0}}>Horas</p><p style={{fontSize:13,fontWeight:500,margin:0}}>{t.hrs}</p></div>
-            <div><p style={{fontSize:10,color:'var(--text3)',margin:0}}>Lts/ha</p><p style={{fontSize:13,fontWeight:500,margin:0,color:'#4A4A8A'}}>{t.lts_ha||'—'}</p></div>
+            <div><p style={{fontSize:10,color:'var(--text3)',margin:0}}>Lts/ha</p><p style={{fontSize:13,fontWeight:500,margin:0,color:'#800080'}}>{t.lts_ha||'—'}</p></div>
           </div>
           <p style={{margin:'8px 0 0',fontSize:12,color:'var(--text2)'}}>Actividad: <strong>{t.mainAct}</strong></p>
-          {t.mttoCount>0&&<p style={{margin:'4px 0 0',fontSize:12,color:'var(--text2)'}}>Mttos: <strong>{t.mttoCount}</strong> · <strong style={{color:'#C2491F'}}>${t.costMtto.toLocaleString()}</strong></p>}
+          {t.mttoCount>0&&<p style={{margin:'4px 0 0',fontSize:12,color:'var(--text2)'}}>Mttos: <strong>{t.mttoCount}</strong> · <strong style={{color:'#C00000'}}>${t.costMtto.toLocaleString()}</strong></p>}
         </div>)}
       </div>
       {sel&&<Card title={`Detalle: ${sel.id} — ${sel.campo}`}>
         <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:16}}>
-          <Stat label="Total litros" value={sel.lts} color="#2F7D4B"/>
-          <Stat label="Total horas" value={sel.hrs} color="#3E6C99"/>
-          <Stat label="Lts/hora" value={sel.lts_hr||'—'} color="#4A4A8A"/>
-          <Stat label="Lts/hectárea" value={sel.lts_ha||'—'} color="#C2491F"/>
+          <Stat label="Total litros" value={sel.lts} color="#008000"/>
+          <Stat label="Total horas" value={sel.hrs} color="#000080"/>
+          <Stat label="Lts/hora" value={sel.lts_hr||'—'} color="#800080"/>
+          <Stat label="Lts/hectárea" value={sel.lts_ha||'—'} color="#C00000"/>
         </div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
           <div>
@@ -1276,7 +1278,7 @@ function Analisis({diesel,tractores,mtto}){
               <BarChart data={selDiesel.map(r=>({fecha:r.fecha,lts:r.litros}))}>
                 <XAxis dataKey="fecha" tick={{fontSize:10}}/><YAxis tick={{fontSize:10}}/>
                 <Tooltip formatter={v=>[`${v} lts`,'Diesel']}/>
-                <Bar dataKey="lts" fill="#2F7D4B" radius={[3,3,0,0]}/>
+                <Bar dataKey="lts" fill="#008000" radius={[3,3,0,0]}/>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -1284,7 +1286,7 @@ function Analisis({diesel,tractores,mtto}){
             <p style={{fontSize:13,fontWeight:600,margin:'0 0 10px'}}>Mantenimientos</p>
             {selMtto.length===0?<p style={{fontSize:13,color:'var(--text3)'}}>Sin mantenimientos registrados</p>:
             <div style={{display:'flex',flexDirection:'column',gap:8}}>
-              {selMtto.map(m=><div key={m.id} style={{fontSize:12,padding:'8px 10px',background:'var(--bg2)',borderRadius:3}}>
+              {selMtto.map(m=><div key={m.id} style={{fontSize:12,padding:'8px 10px',background:'var(--bg2)',borderRadius:0}}>
                 <div style={{display:'flex',justifyContent:'space-between',marginBottom:2}}>
                   <span style={{fontWeight:600}}>{m.descripcion}</span>
                   <Badge color={{Preventivo:'info',Correctivo:'warning',Emergencia:'danger'}[m.tipo]||'gray'}>{m.tipo}</Badge>
@@ -1302,12 +1304,12 @@ function Analisis({diesel,tractores,mtto}){
 /* ── Autorizaciones ── */
 function InformeImprimible({sol,tractor,onClose}){
   return <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:2000,overflowY:'auto',padding:'24px 12px'}}>
-    <div style={{maxWidth:760,margin:'0 auto',background:'#fff',borderRadius:3,padding:'40px 48px',color:'#1a1a18'}}>
+    <div style={{maxWidth:760,margin:'0 auto',background:'#fff',borderRadius:0,padding:'40px 48px',color:'#1a1a18'}}>
       <div className="no-print" style={{display:'flex',justifyContent:'flex-end',gap:8,marginBottom:20}}>
-        <button onClick={()=>window.print()} style={{padding:'8px 18px',borderRadius:3,background:'#3E6C99',color:'#fff',border:'none',cursor:'pointer',fontSize:13,fontWeight:500}}>Imprimir / Guardar PDF</button>
-        <button onClick={onClose} style={{padding:'8px 18px',borderRadius:3,background:'none',border:'0.5px solid #ccc',cursor:'pointer',fontSize:13}}>Cerrar</button>
+        <button onClick={()=>window.print()} style={{padding:'8px 18px',borderRadius:0,background:'#000080',color:'#fff',border:'none',cursor:'pointer',fontSize:13,fontWeight:500}}>Imprimir / Guardar PDF</button>
+        <button onClick={onClose} style={{padding:'8px 18px',borderRadius:0,background:'none',border:'0.5px solid #ccc',cursor:'pointer',fontSize:13}}>Cerrar</button>
       </div>
-      <div style={{textAlign:'center',marginBottom:24,borderBottom:'2px solid #2F7D4B',paddingBottom:16}}>
+      <div style={{textAlign:'center',marginBottom:24,borderBottom:'2px solid #008000',paddingBottom:16}}>
         <h1 style={{fontSize:20,fontWeight:700,margin:'0 0 4px'}}>Solicitud de Autorización de Mantenimiento</h1>
         <p style={{fontSize:13,color:'#5F5E5A',margin:0}}>Grupo Molina · Flotilla de Tractores · Folio #{sol.id}</p>
       </div>
@@ -1319,10 +1321,10 @@ function InformeImprimible({sol,tractor,onClose}){
         <tr><td style={{padding:'6px 0',fontWeight:600}}>Costo estimado:</td><td>${Number(sol.costo_estimado||0).toLocaleString()}</td></tr>
         <tr><td style={{padding:'6px 0',fontWeight:600}}>Estado:</td><td><strong>{sol.estado}</strong></td></tr>
       </tbody></table>
-      <div style={{marginBottom:20}}><p style={{fontWeight:600,fontSize:13,marginBottom:6}}>Descripción:</p><p style={{fontSize:13,background:'#f7f7f5',padding:'10px 12px',borderRadius:3}}>{sol.descripcion}</p></div>
-      {sol.pieza_danada&&<div style={{marginBottom:20}}><p style={{fontWeight:600,fontSize:13,marginBottom:6}}>Pieza dañada:</p><p style={{fontSize:13,background:'#f7f7f5',padding:'10px 12px',borderRadius:3}}>{sol.pieza_danada}</p></div>}
-      {sol.fotos?.length>0&&<div style={{marginBottom:20}}><p style={{fontWeight:600,fontSize:13,marginBottom:8}}>Evidencia fotográfica:</p><div style={{display:'flex',gap:10,flexWrap:'wrap'}}>{sol.fotos.map((url,i)=><img key={i} src={url} alt="" style={{width:150,height:110,objectFit:'cover',borderRadius:3,border:'1px solid #ddd'}}/>)}</div></div>}
-      {sol.comentarios_contraloria&&<div style={{marginBottom:20}}><p style={{fontWeight:600,fontSize:13,marginBottom:6}}>Comentarios Contraloría:</p><p style={{fontSize:13,background:'#f7f7f5',padding:'10px 12px',borderRadius:3}}>{sol.comentarios_contraloria}</p></div>}
+      <div style={{marginBottom:20}}><p style={{fontWeight:600,fontSize:13,marginBottom:6}}>Descripción:</p><p style={{fontSize:13,background:'#f7f7f5',padding:'10px 12px',borderRadius:0}}>{sol.descripcion}</p></div>
+      {sol.pieza_danada&&<div style={{marginBottom:20}}><p style={{fontWeight:600,fontSize:13,marginBottom:6}}>Pieza dañada:</p><p style={{fontSize:13,background:'#f7f7f5',padding:'10px 12px',borderRadius:0}}>{sol.pieza_danada}</p></div>}
+      {sol.fotos?.length>0&&<div style={{marginBottom:20}}><p style={{fontWeight:600,fontSize:13,marginBottom:8}}>Evidencia fotográfica:</p><div style={{display:'flex',gap:10,flexWrap:'wrap'}}>{sol.fotos.map((url,i)=><img key={i} src={url} alt="" style={{width:150,height:110,objectFit:'cover',borderRadius:0,border:'1px solid #ddd'}}/>)}</div></div>}
+      {sol.comentarios_contraloria&&<div style={{marginBottom:20}}><p style={{fontWeight:600,fontSize:13,marginBottom:6}}>Comentarios Contraloría:</p><p style={{fontSize:13,background:'#f7f7f5',padding:'10px 12px',borderRadius:0}}>{sol.comentarios_contraloria}</p></div>}
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:30,marginTop:48,paddingTop:24,borderTop:'1px solid #ddd'}}>
         <div style={{textAlign:'center'}}><div style={{borderTop:'1px solid #333',marginTop:40,paddingTop:6,fontSize:12}}>Solicitante</div></div>
         <div style={{textAlign:'center'}}><div style={{borderTop:'1px solid #333',marginTop:40,paddingTop:6,fontSize:12}}>Autorizado por Contraloría{sol.autorizado_por?` — ${sol.autorizado_por}`:''}{sol.fecha_resolucion&&<div style={{color:'#888'}}>{sol.fecha_resolucion}</div>}</div></div>
@@ -1383,16 +1385,16 @@ function Autorizaciones({autorizaciones,setAutorizaciones,tractores,loading,pued
         <h2 style={{fontFamily:'var(--font-titulo)',textTransform:'uppercase',letterSpacing:'.03em',fontSize:22,fontWeight:700,margin:'0 0 2px'}}>Autorizaciones de mantenimiento</h2>
         <p style={{fontSize:12,color:'var(--text3)',margin:0}}>Solicitudes para Contraloría · {pendientesCount} pendiente{pendientesCount!==1?'s':''}</p>
       </div>
-      {puedeEditar&&<Btn onClick={()=>setShowForm(true)} color="#4A4A8A">+ Nueva solicitud</Btn>}
+      {puedeEditar&&<Btn onClick={()=>setShowForm(true)} color="#800080">+ Nueva solicitud</Btn>}
     </div>
     <div style={{display:'flex',gap:8,marginBottom:14,flexWrap:'wrap'}}>
-      {['Todos',...ESTADOS_AUTORIZACION].map(e=><button key={e} onClick={()=>setFilterEstado(e)} style={{padding:'6px 14px',borderRadius:3,cursor:'pointer',fontSize:12,fontWeight:500,border:filterEstado===e?'1.5px solid #4A4A8A':'0.5px solid var(--border)',background:filterEstado===e?'#ECECF5':'transparent',color:filterEstado===e?'#3C3489':'var(--text2)'}}>{e}</button>)}
+      {['Todos',...ESTADOS_AUTORIZACION].map(e=><button key={e} onClick={()=>setFilterEstado(e)} style={{padding:'6px 14px',borderRadius:0,cursor:'pointer',fontSize:12,fontWeight:500,border:filterEstado===e?'1.5px solid #800080':'0.5px solid var(--border)',background:filterEstado===e?'#E0C0E0':'transparent',color:filterEstado===e?'#3C3489':'var(--text2)'}}>{e}</button>)}
     </div>
     {loading?<Spinner/>:rows.length===0?<EmptyState msg="Sin solicitudes de autorización registradas."/>:
     <div style={{display:'flex',flexDirection:'column',gap:12}}>
       {rows.map(sol=>{
         const tractor=tractorMap[sol.tractor_id]
-        return <div key={sol.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'14px 16px'}}>
+        return <div key={sol.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'14px 16px'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8,flexWrap:'wrap',gap:8}}>
             <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
               <span style={{fontSize:15,fontWeight:700}}>{sol.tractor_id}</span>
@@ -1401,7 +1403,7 @@ function Autorizaciones({autorizaciones,setAutorizaciones,tractores,loading,pued
               <span style={{fontSize:11,color:'var(--text3)'}}>Folio #{sol.id}</span>
             </div>
             <div style={{display:'flex',gap:6}}>
-              <button onClick={()=>setInformeSol(sol)} style={{fontSize:12,padding:'4px 10px',borderRadius:3,border:'0.5px solid var(--border2)',background:'none',cursor:'pointer',color:'var(--text2)'}}>Ver informe</button>
+              <button onClick={()=>setInformeSol(sol)} style={{fontSize:12,padding:'4px 10px',borderRadius:0,border:'0.5px solid var(--border2)',background:'none',cursor:'pointer',color:'var(--text2)'}}>Ver informe</button>
               {puedeEditar&&<button onClick={()=>handleDelete(sol.id)} style={{background:'none',border:'none',color:'var(--text3)',cursor:'pointer',fontSize:16}}></button>}
             </div>
           </div>
@@ -1409,15 +1411,15 @@ function Autorizaciones({autorizaciones,setAutorizaciones,tractores,loading,pued
           {sol.pieza_danada&&<p style={{margin:'0 0 8px',fontSize:13,color:'var(--text2)'}}>{sol.pieza_danada}</p>}
           <div style={{display:'flex',gap:16,fontSize:13,color:'var(--text2)',flexWrap:'wrap'}}>
             <span><strong style={{color:'var(--text)'}}>{sol.proveedor}</strong></span>
-            <span><strong style={{color:'#4A4A8A'}}>${Number(sol.costo_estimado||0).toLocaleString()}</strong></span>
+            <span><strong style={{color:'#800080'}}>${Number(sol.costo_estimado||0).toLocaleString()}</strong></span>
             {sol.solicitante&&<span>{sol.solicitante}</span>}
             <span style={{color:'var(--text3)'}}>{sol.fecha}</span>
           </div>
-          {sol.fotos?.length>0&&<div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>{sol.fotos.map((url,i)=><img key={i} src={url} alt="" style={{width:70,height:54,objectFit:'cover',borderRadius:3}}/>)}</div>}
+          {sol.fotos?.length>0&&<div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>{sol.fotos.map((url,i)=><img key={i} src={url} alt="" style={{width:70,height:54,objectFit:'cover',borderRadius:0}}/>)}</div>}
           {sol.estado==='Pendiente'?(
             <div style={{display:'flex',gap:8,marginTop:12,paddingTop:12,borderTop:'0.5px solid var(--border)'}}>
-              {puedeEditar&&<Btn color="#2F7D4B" small onClick={()=>openResol(sol,'autorizar')}>✓ Autorizar (Contraloría)</Btn>}
-              {puedeEditar&&<Btn color="#A32D2D" outline small onClick={()=>openResol(sol,'rechazar')}>✕ Rechazar</Btn>}
+              {puedeEditar&&<Btn color="#008000" small onClick={()=>openResol(sol,'autorizar')}>✓ Autorizar (Contraloría)</Btn>}
+              {puedeEditar&&<Btn color="#800000" outline small onClick={()=>openResol(sol,'rechazar')}>✕ Rechazar</Btn>}
             </div>
           ):(
             <div style={{marginTop:10,paddingTop:10,borderTop:'0.5px solid var(--border)',fontSize:12,color:'var(--text2)'}}>
@@ -1439,19 +1441,19 @@ function Autorizaciones({autorizaciones,setAutorizaciones,tractores,loading,pued
       <Field label="Pieza dañada"><textarea value={form.pieza_danada} rows={2} onChange={e=>setForm(f=>({...f,pieza_danada:e.target.value}))} style={{resize:'vertical'}}/></Field>
       <Field label="Costo estimado ($)"><input type="number" placeholder="0" value={form.costo_estimado} onChange={e=>setForm(f=>({...f,costo_estimado:e.target.value}))}/></Field>
       <Field label="Fotos de la pieza dañada">
-        <label style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 16px',border:'1px dashed var(--border2)',borderRadius:3,cursor:'pointer',fontSize:13,color:'var(--text2)'}}>
+        <label style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 16px',border:'1px dashed var(--border2)',borderRadius:0,cursor:'pointer',fontSize:13,color:'var(--text2)'}}>
           Subir fotos<input type="file" accept="image/*" multiple onChange={handleFotos} style={{display:'none'}}/>
         </label>
         {fotoPreviews.length>0&&<div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap'}}>
           {fotoPreviews.map((url,i)=><div key={i} style={{position:'relative'}}>
-            <img src={url} alt="" style={{width:72,height:56,objectFit:'cover',borderRadius:3}}/>
+            <img src={url} alt="" style={{width:72,height:56,objectFit:'cover',borderRadius:0}}/>
             <button onClick={()=>{setFotoPreviews(p=>p.filter((_,j)=>j!==i));setPendingFiles(p=>p.filter((_,j)=>j!==i))}} style={{position:'absolute',top:-4,right:-4,background:'#E24B4A',color:'#fff',border:'none',borderRadius:'50%',width:16,height:16,fontSize:10,cursor:'pointer'}}>×</button>
           </div>)}
         </div>}
       </Field>
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}>
         <Btn outline color="#888" onClick={()=>setShowForm(false)}>Cancelar</Btn>
-        <Btn color="#4A4A8A" onClick={handleSubmit} disabled={saving}>{saving?'Subiendo y enviando...':'Enviar solicitud'}</Btn>
+        <Btn color="#800080" onClick={handleSubmit} disabled={saving}>{saving?'Subiendo y enviando...':'Enviar solicitud'}</Btn>
       </div>
     </Modal>}
     {resolModal&&<Modal title={resolModal.accion==='autorizar'?'Autorizar solicitud':'Rechazar solicitud'} onClose={()=>setResolModal(null)}>
@@ -1460,7 +1462,7 @@ function Autorizaciones({autorizaciones,setAutorizaciones,tractores,loading,pued
       <Field label="Comentarios"><textarea rows={3} value={comentario} onChange={e=>setComentario(e.target.value)} style={{resize:'vertical'}}/></Field>
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}>
         <Btn outline color="#888" onClick={()=>setResolModal(null)}>Cancelar</Btn>
-        <Btn color={resolModal.accion==='autorizar'?'#2F7D4B':'#A32D2D'} onClick={confirmResol}>{resolModal.accion==='autorizar'?'Confirmar autorización':'Confirmar rechazo'}</Btn>
+        <Btn color={resolModal.accion==='autorizar'?'#008000':'#800000'} onClick={confirmResol}>{resolModal.accion==='autorizar'?'Confirmar autorización':'Confirmar rechazo'}</Btn>
       </div>
     </Modal>}
     {informeSol&&<InformeImprimible sol={informeSol} tractor={tractorMap[informeSol.tractor_id]} onClose={()=>setInformeSol(null)}/>}
@@ -1501,7 +1503,7 @@ function FichaTractor({tractor, diesel, mtto, autorizaciones, onClose}){
     URL.revokeObjectURL(url)
   }
   return <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.55)',zIndex:1000,overflowY:'auto',padding:'20px 12px'}}>
-    <div style={{maxWidth:960,margin:'0 auto',background:'var(--bg2)',borderRadius:5,overflow:'hidden',boxShadow:'0 8px 40px rgba(0,0,0,0.22)'}}>
+    <div style={{maxWidth:960,margin:'0 auto',background:'var(--bg2)',borderRadius:0,overflow:'hidden',boxShadow:'0 8px 40px rgba(0,0,0,0.22)'}}>
       {/* Header */}
       <div style={{background:'var(--bg)',padding:'20px 24px',borderBottom:'0.5px solid var(--border)'}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:12}}>
@@ -1517,37 +1519,37 @@ function FichaTractor({tractor, diesel, mtto, autorizaciones, onClose}){
             </p>
           </div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-            <button onClick={()=>window.print()} style={{padding:'8px 16px',borderRadius:3,background:'#3E6C99',color:'#fff',border:'none',fontSize:13,fontWeight:500,cursor:'pointer'}}>Imprimir</button>
-            <button onClick={exportCSV} style={{padding:'8px 16px',borderRadius:3,background:'#2F7D4B',color:'#fff',border:'none',fontSize:13,fontWeight:500,cursor:'pointer'}}>Exportar CSV</button>
-            <button onClick={onClose} style={{padding:'8px 16px',borderRadius:3,background:'none',border:'0.5px solid var(--border2)',fontSize:13,cursor:'pointer',color:'var(--text2)'}}>✕ Cerrar</button>
+            <button onClick={()=>window.print()} style={{padding:'8px 16px',borderRadius:0,background:'#000080',color:'#fff',border:'none',fontSize:13,fontWeight:500,cursor:'pointer'}}>Imprimir</button>
+            <button onClick={exportCSV} style={{padding:'8px 16px',borderRadius:0,background:'#008000',color:'#fff',border:'none',fontSize:13,fontWeight:500,cursor:'pointer'}}>Exportar CSV</button>
+            <button onClick={onClose} style={{padding:'8px 16px',borderRadius:0,background:'none',border:'0.5px solid var(--border2)',fontSize:13,cursor:'pointer',color:'var(--text2)'}}>✕ Cerrar</button>
           </div>
         </div>
         {/* Totalizador */}
         <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:16}}>
-          <div style={{background:'#E4EFE7',borderRadius:3,padding:'10px 16px',flex:1,minWidth:120,textAlign:'center'}}>
-            <p style={{fontSize:11,color:'#1E5A36',margin:'0 0 2px',fontWeight:500}}>Total diesel</p>
-            <p style={{fontSize:18,fontWeight:700,color:'#2F7D4B',margin:0}}>{totalLts.toLocaleString()} lts</p>
-            <p style={{fontSize:10,color:'#2F7D4B',margin:0}}>{tDiesel.length} registros</p>
+          <div style={{background:'#C0DCC0',borderRadius:0,padding:'10px 16px',flex:1,minWidth:120,textAlign:'center'}}>
+            <p style={{fontSize:11,color:'#006000',margin:'0 0 2px',fontWeight:500}}>Total diesel</p>
+            <p style={{fontSize:18,fontWeight:700,color:'#008000',margin:0}}>{totalLts.toLocaleString()} lts</p>
+            <p style={{fontSize:10,color:'#008000',margin:0}}>{tDiesel.length} registros</p>
           </div>
-          <div style={{background:'#E6EDF4',borderRadius:3,padding:'10px 16px',flex:1,minWidth:120,textAlign:'center'}}>
-            <p style={{fontSize:11,color:'#27496D',margin:'0 0 2px',fontWeight:500}}>Rendimiento</p>
-            <p style={{fontSize:18,fontWeight:700,color:'#3E6C99',margin:0}}>{lts_hr} lts/hr</p>
-            <p style={{fontSize:10,color:'#3E6C99',margin:0}}>{lts_ha} lts/ha</p>
+          <div style={{background:'#A6CAF0',borderRadius:0,padding:'10px 16px',flex:1,minWidth:120,textAlign:'center'}}>
+            <p style={{fontSize:11,color:'#000060',margin:'0 0 2px',fontWeight:500}}>Rendimiento</p>
+            <p style={{fontSize:18,fontWeight:700,color:'#000080',margin:0}}>{lts_hr} lts/hr</p>
+            <p style={{fontSize:10,color:'#000080',margin:0}}>{lts_ha} lts/ha</p>
           </div>
-          <div style={{background:'#FAEEDA',borderRadius:3,padding:'10px 16px',flex:1,minWidth:120,textAlign:'center'}}>
+          <div style={{background:'#FFFBD0',borderRadius:0,padding:'10px 16px',flex:1,minWidth:120,textAlign:'center'}}>
             <p style={{fontSize:11,color:'#854F0B',margin:'0 0 2px',fontWeight:500}}>Mantenimientos</p>
-            <p style={{fontSize:18,fontWeight:700,color:'#BA7517',margin:0}}>${totalMtto.toLocaleString()}</p>
-            <p style={{fontSize:10,color:'#BA7517',margin:0}}>{tMtto.length} registros</p>
+            <p style={{fontSize:18,fontWeight:700,color:'#808000',margin:0}}>${totalMtto.toLocaleString()}</p>
+            <p style={{fontSize:10,color:'#808000',margin:0}}>{tMtto.length} registros</p>
           </div>
-          <div style={{background:'#ECECF5',borderRadius:3,padding:'10px 16px',flex:1,minWidth:120,textAlign:'center'}}>
+          <div style={{background:'#E0C0E0',borderRadius:0,padding:'10px 16px',flex:1,minWidth:120,textAlign:'center'}}>
             <p style={{fontSize:11,color:'#3C3489',margin:'0 0 2px',fontWeight:500}}>Horas trabajadas</p>
-            <p style={{fontSize:18,fontWeight:700,color:'#4A4A8A',margin:0}}>{totalHrs.toFixed(0)} hrs</p>
-            <p style={{fontSize:10,color:'#4A4A8A',margin:0}}>{totalHas.toFixed(1)} ha</p>
+            <p style={{fontSize:18,fontWeight:700,color:'#800080',margin:0}}>{totalHrs.toFixed(0)} hrs</p>
+            <p style={{fontSize:10,color:'#800080',margin:0}}>{totalHas.toFixed(1)} ha</p>
           </div>
         </div>
         {tMtto.length>0&&<div style={{display:'flex',gap:16,marginTop:10,fontSize:12,color:'var(--text2)'}}>
-          <span>Mano de obra: <strong style={{color:'#2F7D4B'}}>${totalMO.toLocaleString()}</strong></span>
-          <span>Refacciones: <strong style={{color:'#C2491F'}}>${totalRef.toLocaleString()}</strong></span>
+          <span>Mano de obra: <strong style={{color:'#008000'}}>${totalMO.toLocaleString()}</strong></span>
+          <span>Refacciones: <strong style={{color:'#C00000'}}>${totalRef.toLocaleString()}</strong></span>
         </div>}
       </div>
       {/* Tabs */}
@@ -1556,7 +1558,7 @@ function FichaTractor({tractor, diesel, mtto, autorizaciones, onClose}){
           {id:'diesel',label:`Diesel (${tDiesel.length})`},
           {id:'mtto',label:`Mantenimientos (${tMtto.length})`},
           {id:'auth',label:`Autorizaciones (${tAuth.length})`},
-        ].map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{padding:'11px 18px',background:'none',border:'none',borderBottom:tab===t.id?'2px solid #2F7D4B':'2px solid transparent',color:tab===t.id?'#1E5A36':'var(--text2)',fontWeight:tab===t.id?600:400,fontSize:13,cursor:'pointer'}}>{t.label}</button>)}
+        ].map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{padding:'11px 18px',background:'none',border:'none',borderBottom:tab===t.id?'2px solid #008000':'2px solid transparent',color:tab===t.id?'#006000':'var(--text2)',fontWeight:tab===t.id?600:400,fontSize:13,cursor:'pointer'}}>{t.label}</button>)}
       </div>
       {/* Content */}
       <div style={{padding:'20px 24px'}}>
@@ -1574,22 +1576,22 @@ function FichaTractor({tractor, diesel, mtto, autorizaciones, onClose}){
                   return <tr key={r.id} style={{borderBottom:'0.5px solid var(--border)'}}>
                     <td style={{padding:'7px 10px',whiteSpace:'nowrap'}}>{r.fecha}</td>
                     <td style={{padding:'7px 10px'}}>{r.actividad}</td>
-                    <td style={{padding:'7px 10px',fontWeight:600,color:'#2F7D4B'}}>{r.litros} lts</td>
+                    <td style={{padding:'7px 10px',fontWeight:600,color:'#008000'}}>{r.litros} lts</td>
                     <td style={{padding:'7px 10px'}}>{r.horas||'-'}</td>
                     <td style={{padding:'7px 10px'}}>{r.hectareas||'-'}</td>
-                    <td style={{padding:'7px 10px',color:'#3E6C99',fontWeight:500}}>{lhr}</td>
-                    <td style={{padding:'7px 10px',color:'#4A4A8A',fontWeight:500}}>{lha}</td>
+                    <td style={{padding:'7px 10px',color:'#000080',fontWeight:500}}>{lhr}</td>
+                    <td style={{padding:'7px 10px',color:'#800080',fontWeight:500}}>{lha}</td>
                     <td style={{padding:'7px 10px',color:'var(--text2)'}}>{r.operador||'-'}</td>
                     <td style={{padding:'7px 10px'}}>{r.turno||'-'}</td>
                   </tr>
                 })}
                 <tr style={{borderTop:'1.5px solid var(--border)',background:'var(--bg2)'}}>
                   <td colSpan={2} style={{padding:'7px 10px',fontWeight:600,fontSize:12}}>TOTALES</td>
-                  <td style={{padding:'7px 10px',fontWeight:700,color:'#2F7D4B'}}>{totalLts} lts</td>
-                  <td style={{padding:'7px 10px',fontWeight:700,color:'#3E6C99'}}>{totalHrs.toFixed(1)} hrs</td>
-                  <td style={{padding:'7px 10px',fontWeight:700,color:'#4A4A8A'}}>{totalHas.toFixed(1)} ha</td>
-                  <td style={{padding:'7px 10px',fontWeight:700,color:'#3E6C99'}}>{lts_hr}</td>
-                  <td style={{padding:'7px 10px',fontWeight:700,color:'#4A4A8A'}}>{lts_ha}</td>
+                  <td style={{padding:'7px 10px',fontWeight:700,color:'#008000'}}>{totalLts} lts</td>
+                  <td style={{padding:'7px 10px',fontWeight:700,color:'#000080'}}>{totalHrs.toFixed(1)} hrs</td>
+                  <td style={{padding:'7px 10px',fontWeight:700,color:'#800080'}}>{totalHas.toFixed(1)} ha</td>
+                  <td style={{padding:'7px 10px',fontWeight:700,color:'#000080'}}>{lts_hr}</td>
+                  <td style={{padding:'7px 10px',fontWeight:700,color:'#800080'}}>{lts_ha}</td>
                   <td colSpan={2}></td>
                 </tr>
               </tbody>
@@ -1599,28 +1601,28 @@ function FichaTractor({tractor, diesel, mtto, autorizaciones, onClose}){
         {/* MANTENIMIENTOS */}
         {tab==='mtto'&&(tMtto.length===0?<EmptyState msg="Sin mantenimientos registrados."/>:
           <div style={{display:'flex',flexDirection:'column',gap:10}}>
-            {tMtto.map(m=><div key={m.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'12px 14px'}}>
+            {tMtto.map(m=><div key={m.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'12px 14px'}}>
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:6,flexWrap:'wrap',gap:6}}>
                 <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                   <Badge color={tColor[m.tipo]||'gray'}>{m.tipo}</Badge>
                   <Badge color={eColor[m.estado]||'gray'}>{m.estado}</Badge>
                   <span style={{fontSize:12,color:'var(--text3)'}}>{m.fecha}</span>
                 </div>
-                <strong style={{color:'#3E6C99',fontSize:14}}>${((+m.mano_obra||0)+(+m.refacciones||0)).toLocaleString()}</strong>
+                <strong style={{color:'#000080',fontSize:14}}>${((+m.mano_obra||0)+(+m.refacciones||0)).toLocaleString()}</strong>
               </div>
               <p style={{margin:'0 0 4px',fontSize:13,fontWeight:500}}>{m.descripcion}</p>
               {m.observaciones&&<p style={{margin:'0 0 6px',fontSize:12,color:'var(--text2)'}}>{m.observaciones}</p>}
               <div style={{display:'flex',gap:14,fontSize:12,color:'var(--text2)',flexWrap:'wrap'}}>
                 {m.tecnico&&<span>{m.tecnico}</span>}
-                <span>M.O.: <strong style={{color:'#2F7D4B'}}>${Number(m.mano_obra||0).toLocaleString()}</strong></span>
-                <span>Ref.: <strong style={{color:'#C2491F'}}>${Number(m.refacciones||0).toLocaleString()}</strong></span>
+                <span>M.O.: <strong style={{color:'#008000'}}>${Number(m.mano_obra||0).toLocaleString()}</strong></span>
+                <span>Ref.: <strong style={{color:'#C00000'}}>${Number(m.refacciones||0).toLocaleString()}</strong></span>
               </div>
               {m.fotos?.length>0&&<div style={{display:'flex',gap:6,marginTop:8,flexWrap:'wrap'}}>
-                {m.fotos.map((url,i)=><img key={i} src={url} alt="" style={{width:64,height:50,objectFit:'cover',borderRadius:3,border:'0.5px solid var(--border)'}}/>)}
+                {m.fotos.map((url,i)=><img key={i} src={url} alt="" style={{width:64,height:50,objectFit:'cover',borderRadius:0,border:'0.5px solid var(--border)'}}/>)}
               </div>}
             </div>)}
-            <div style={{background:'var(--bg2)',borderRadius:3,padding:'10px 14px',fontSize:13}}>
-              Total mantenimientos: <strong style={{color:'#2F7D4B'}}>${totalMtto.toLocaleString()}</strong>
+            <div style={{background:'var(--bg2)',borderRadius:0,padding:'10px 14px',fontSize:13}}>
+              Total mantenimientos: <strong style={{color:'#008000'}}>${totalMtto.toLocaleString()}</strong>
               <span style={{margin:'0 12px',color:'var(--text3)'}}>·</span>
               M.O.: <strong>${totalMO.toLocaleString()}</strong>
               <span style={{margin:'0 12px',color:'var(--text3)'}}>·</span>
@@ -1631,13 +1633,13 @@ function FichaTractor({tractor, diesel, mtto, autorizaciones, onClose}){
         {/* AUTORIZACIONES */}
         {tab==='auth'&&(tAuth.length===0?<EmptyState msg="Sin solicitudes de autorización."/>:
           <div style={{display:'flex',flexDirection:'column',gap:10}}>
-            {tAuth.map(a=><div key={a.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'12px 14px'}}>
+            {tAuth.map(a=><div key={a.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'12px 14px'}}>
               <div style={{display:'flex',justifyContent:'space-between',marginBottom:6,flexWrap:'wrap',gap:6}}>
                 <div style={{display:'flex',gap:8,alignItems:'center'}}>
                   <Badge color={{Pendiente:'warning',Autorizado:'success',Rechazado:'danger'}[a.estado]||'gray'}>{a.estado}</Badge>
                   <span style={{fontSize:12,color:'var(--text3)'}}>{a.fecha} · Folio #{a.id}</span>
                 </div>
-                <strong style={{color:'#4A4A8A'}}>${Number(a.costo_estimado||0).toLocaleString()}</strong>
+                <strong style={{color:'#800080'}}>${Number(a.costo_estimado||0).toLocaleString()}</strong>
               </div>
               <p style={{margin:'0 0 4px',fontSize:13,fontWeight:500}}>{a.descripcion}</p>
               <div style={{fontSize:12,color:'var(--text2)'}}>{a.proveedor}{a.solicitante&&` · ${a.solicitante}`}</div>
@@ -1739,21 +1741,21 @@ function Actividades({actividades,setActividades,tractores,loading,puedeEditar=t
         <p style={{fontSize:12,color:'var(--text3)',margin:0}}>{rows.length} registros</p>
       </div>
       <div style={{display:'flex',gap:8}}>
-        <button onClick={()=>window.print()} style={{padding:'7px 14px',borderRadius:3,background:'#3E6C99',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:500}}>Imprimir</button>
-        <button onClick={exportCSV} style={{padding:'7px 14px',borderRadius:3,background:'#2F7D4B',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:500}}>CSV</button>
-        {puedeEditar&&<Btn onClick={()=>setShowForm(true)} color="#BA7517">+ Nuevo registro</Btn>}
+        <button onClick={()=>window.print()} style={{padding:'7px 14px',borderRadius:0,background:'#000080',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:500}}>Imprimir</button>
+        <button onClick={exportCSV} style={{padding:'7px 14px',borderRadius:0,background:'#008000',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:500}}>CSV</button>
+        {puedeEditar&&<Btn onClick={()=>setShowForm(true)} color="#808000">+ Nuevo registro</Btn>}
       </div>
     </div>
 
     {/* Vista tabs */}
     <div style={{display:'flex',gap:0,marginBottom:14,borderBottom:'0.5px solid var(--border)'}}>
       {[{id:'registros',label:'Lista de registros'},{id:'reporte',label:'Vista de reporte'}].map(v=>(
-        <button key={v.id} onClick={()=>setVista(v.id)} style={{padding:'8px 16px',background:'none',border:'none',borderBottom:vista===v.id?'2px solid #BA7517':'2px solid transparent',color:vista===v.id?'#854F0B':'var(--text2)',fontWeight:vista===v.id?600:400,fontSize:13,cursor:'pointer'}}>{v.label}</button>
+        <button key={v.id} onClick={()=>setVista(v.id)} style={{padding:'8px 16px',background:'none',border:'none',borderBottom:vista===v.id?'2px solid #808000':'2px solid transparent',color:vista===v.id?'#854F0B':'var(--text2)',fontWeight:vista===v.id?600:400,fontSize:13,cursor:'pointer'}}>{v.label}</button>
       ))}
     </div>
 
     {/* Filtros */}
-    <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'12px 14px',marginBottom:14,display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end'}}>
+    <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'12px 14px',marginBottom:14,display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end'}}>
       {[
         {label:'Campo',val:filterCampo,set:setFilterCampo,opts:['Todos',...CAMPOS]},
         {label:'Tractor',val:filterTractor,set:setFilterTractor,opts:['Todos',...ids]},
@@ -1774,7 +1776,7 @@ function Actividades({actividades,setActividades,tractores,loading,puedeEditar=t
         <label style={{fontSize:11,color:'var(--text3)'}}>Hasta</label>
         <input type="date" value={filterHasta} onChange={e=>setFilterHasta(e.target.value)} style={{width:'auto',padding:'6px 10px',fontSize:12}}/>
       </div>
-      {hayFiltros&&<button onClick={limpiar} style={{alignSelf:'flex-end',padding:'6px 12px',borderRadius:3,border:'0.5px solid var(--border2)',background:'none',fontSize:12,cursor:'pointer',color:'var(--text2)'}}>✕ Limpiar</button>}
+      {hayFiltros&&<button onClick={limpiar} style={{alignSelf:'flex-end',padding:'6px 12px',borderRadius:0,border:'0.5px solid var(--border2)',background:'none',fontSize:12,cursor:'pointer',color:'var(--text2)'}}>✕ Limpiar</button>}
     </div>
 
     {loading?<Spinner/>:rows.length===0?<EmptyState msg="Sin actividades registradas con los filtros seleccionados."/>:<>
@@ -1790,7 +1792,7 @@ function Actividades({actividades,setActividades,tractores,loading,puedeEditar=t
           <tbody>
             {rows.map(r=><tr key={r.id} style={{borderBottom:'0.5px solid var(--border)'}}>
               <td style={{padding:'8px 10px',whiteSpace:'nowrap',fontWeight:500}}>{r.fecha}</td>
-              <td style={{padding:'8px 10px',fontWeight:700,color:'#2F7D4B'}}>{r.tractor_id}</td>
+              <td style={{padding:'8px 10px',fontWeight:700,color:'#008000'}}>{r.tractor_id}</td>
               <td style={{padding:'8px 10px'}}><Badge color="info">{r.campo}</Badge></td>
               <td style={{padding:'8px 10px'}}>{r.actividad}</td>
               <td style={{padding:'8px 10px'}}><Badge color={cultivoColor[r.cultivo]||'gray'}>{r.cultivo}</Badge></td>
@@ -1809,9 +1811,9 @@ function Actividades({actividades,setActividades,tractores,loading,puedeEditar=t
       {/* Vista Reporte — agrupado por campo y fecha como el formato */}
       {vista==='reporte'&&<div style={{display:'flex',flexDirection:'column',gap:20}}>
         {reporteAgrupado.map(grupo=>(
-          <div key={grupo.campo+grupo.fecha} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,overflow:'hidden'}}>
+          <div key={grupo.campo+grupo.fecha} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,overflow:'hidden'}}>
             {/* Header del reporte */}
-            <div style={{background:'#2F7D4B',padding:'10px 16px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <div style={{background:'#008000',padding:'10px 16px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
               <div>
                 <span style={{color:'#fff',fontWeight:700,fontSize:15}}>MOLINA GROUP — Reporte de Actividades</span>
               </div>
@@ -1837,7 +1839,7 @@ function Actividades({actividades,setActividades,tractores,loading,puedeEditar=t
                 <tbody>
                   {grupo.registros.map((r,i)=><tr key={r.id} style={{borderBottom:'0.5px solid var(--border)',background:i%2===0?'#fff':'var(--bg2)'}}>
                     <td style={{padding:'7px 10px',textAlign:'center',color:'var(--text3)',fontWeight:600}}>{i+1}</td>
-                    <td style={{padding:'7px 10px',fontWeight:700,color:'#2F7D4B'}}>{r.tractor_id}</td>
+                    <td style={{padding:'7px 10px',fontWeight:700,color:'#008000'}}>{r.tractor_id}</td>
                     <td style={{padding:'7px 10px',fontWeight:500}}>{r.actividad}</td>
                     <td style={{padding:'7px 10px',textAlign:'center'}}><Badge color={cultivoColor[r.cultivo]||'gray'}>{r.cultivo}</Badge></td>
                     <td style={{padding:'7px 10px',textAlign:'center',color:'var(--text2)'}}>{r.cuadro||'—'}</td>
@@ -1908,7 +1910,7 @@ function Actividades({actividades,setActividades,tractores,loading,puedeEditar=t
       <Field label="Observaciones"><textarea value={form.observaciones} rows={2} onChange={e=>setForm(f=>({...f,observaciones:e.target.value}))} style={{resize:'vertical'}} placeholder="Observaciones adicionales..."/></Field>
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}>
         <Btn outline color="#888" onClick={()=>setShowForm(false)}>Cancelar</Btn>
-        <Btn color="#BA7517" onClick={handleSubmit} disabled={saving}>{saving?'Guardando...':'Guardar registro'}</Btn>
+        <Btn color="#808000" onClick={handleSubmit} disabled={saving}>{saving?'Guardando...':'Guardar registro'}</Btn>
       </div>
     </Modal>}
   </div>
@@ -1925,7 +1927,7 @@ function QRCodes({tractores}){
         <h2 style={{fontFamily:'var(--font-titulo)',textTransform:'uppercase',letterSpacing:'.03em',fontSize:22,fontWeight:700,margin:'0 0 2px'}}>Códigos QR — Tractores</h2>
         <p style={{fontSize:12,color:'var(--text3)',margin:0}}>Escanea para abrir el registro de diesel con el tractor preseleccionado</p>
       </div>
-      <button onClick={()=>window.print()} style={{padding:'8px 18px',borderRadius:3,background:'#3E6C99',color:'#fff',border:'none',fontSize:13,fontWeight:500,cursor:'pointer'}}>Imprimir todos</button>
+      <button onClick={()=>window.print()} style={{padding:'8px 18px',borderRadius:0,background:'#000080',color:'#fff',border:'none',fontSize:13,fontWeight:500,cursor:'pointer'}}>Imprimir todos</button>
     </div>
     <div style={{display:'flex',gap:10,marginBottom:16}}>
       <select value={filterCampo} onChange={e=>setFilterCampo(e.target.value)} style={{width:'auto',padding:'7px 12px'}}>
@@ -1937,8 +1939,8 @@ function QRCodes({tractores}){
       {rows.map(t=>{
         const qrUrl=`${BASE_URL}?tractor=${t.id}&accion=diesel`
         const imgUrl=`https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrUrl)}&margin=4`
-        return <div key={t.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:16,textAlign:'center',pageBreakInside:'avoid'}}>
-          <img src={imgUrl} alt={`QR ${t.id}`} width={140} height={140} style={{borderRadius:3,display:'block',margin:'0 auto'}}/>
+        return <div key={t.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:16,textAlign:'center',pageBreakInside:'avoid'}}>
+          <img src={imgUrl} alt={`QR ${t.id}`} width={140} height={140} style={{borderRadius:0,display:'block',margin:'0 auto'}}/>
           <div style={{marginTop:10}}>
             <p style={{fontWeight:700,fontSize:16,margin:'0 0 2px'}}>{t.id}</p>
             {t.marca&&<p style={{fontSize:11,color:'var(--text2)',margin:'0 0 2px'}}>{t.marca} {t.modelo}</p>}
@@ -1987,7 +1989,7 @@ function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,pue
   return <div>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
       <h2 style={{fontFamily:'var(--font-titulo)',textTransform:'uppercase',letterSpacing:'.03em',fontSize:22,fontWeight:700,margin:0}}>Flotilla de tractores</h2>
-      {puedeEditar&&<Btn onClick={()=>setShowForm(true)} color="#4A4A8A">+ Agregar tractor</Btn>}
+      {puedeEditar&&<Btn onClick={()=>setShowForm(true)} color="#800080">+ Agregar tractor</Btn>}
     </div>
     {loading?<Spinner/>:<div style={{display:'flex',flexDirection:'column',gap:20}}>
       {CAMPOS.filter(c=>byCampo[c]?.length>0).map(campo=><div key={campo}>
@@ -1999,8 +2001,8 @@ function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,pue
             const tLts=diesel.filter(r=>r.tractor_id===t.id).reduce((s,r)=>s+Number(r.litros||0),0)
             return <div key={t.id}
               onClick={()=>setFichaTractor(t)}
-              style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'12px 14px',opacity:t.activo?1:0.65,cursor:'pointer',transition:'box-shadow 0.15s,border-color 0.15s'}}
-              onMouseEnter={e=>{e.currentTarget.style.boxShadow='0 4px 16px rgba(0,0,0,0.10)';e.currentTarget.style.borderColor='#2F7D4B'}}
+              style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'12px 14px',opacity:t.activo?1:0.65,cursor:'pointer',transition:'box-shadow 0.15s,border-color 0.15s'}}
+              onMouseEnter={e=>{e.currentTarget.style.boxShadow='0 4px 16px rgba(0,0,0,0.10)';e.currentTarget.style.borderColor='#008000'}}
               onMouseLeave={e=>{e.currentTarget.style.boxShadow='none';e.currentTarget.style.borderColor='rgba(0,0,0,0.1)'}}>
               <div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}>
                 <span style={{fontSize:16,fontWeight:700}}>{t.id}</span>
@@ -2008,13 +2010,13 @@ function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,pue
               </div>
               {t.marca&&<p style={{margin:'0 0 2px',fontSize:12,color:'var(--text2)'}}>{t.marca} {t.modelo} {t.año&&`(${t.año})`}</p>}
               {t.operador&&<p style={{margin:'0 0 6px',fontSize:11,color:'var(--text3)'}}>{t.operador}</p>}
-              {tLts>0&&<div style={{marginBottom:6,padding:'3px 8px',background:'#E4EFE7',borderRadius:3,fontSize:11,color:'#1E5A36'}}>{tLts.toLocaleString()} lts registrados</div>}
-              {tMttoCount>0&&<div style={{marginBottom:8,padding:'3px 8px',background:'#EAF3FB',borderRadius:3,fontSize:11,color:'#27496D'}}>{tMttoCount} mtto{tMttoCount!==1?'s':''} · <strong>${tCostMtto.toLocaleString()}</strong></div>}
+              {tLts>0&&<div style={{marginBottom:6,padding:'3px 8px',background:'#C0DCC0',borderRadius:0,fontSize:11,color:'#006000'}}>{tLts.toLocaleString()} lts registrados</div>}
+              {tMttoCount>0&&<div style={{marginBottom:8,padding:'3px 8px',background:'#EAF3FB',borderRadius:0,fontSize:11,color:'#000060'}}>{tMttoCount} mtto{tMttoCount!==1?'s':''} · <strong>${tCostMtto.toLocaleString()}</strong></div>}
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-                <span style={{fontSize:11,color:'#2F7D4B',fontWeight:500}}>Ver historial →</span>
+                <span style={{fontSize:11,color:'#008000',fontWeight:500}}>Ver historial →</span>
                 <div style={{display:'flex',gap:4}} onClick={e=>e.stopPropagation()}>
-                  <button onClick={()=>toggleActivo(t.id,t.activo)} style={{fontSize:10,padding:'2px 6px',borderRadius:3,border:'0.5px solid var(--border2)',background:'none',cursor:'pointer',color:'var(--text2)'}}>{t.activo?'Desactivar':'Activar'}</button>
-                  <button onClick={()=>handleDelete(t.id)} style={{fontSize:10,padding:'2px 6px',borderRadius:3,border:'0.5px solid var(--border2)',background:'none',cursor:'pointer',color:'#A32D2D'}}>Eliminar</button>
+                  <button onClick={()=>toggleActivo(t.id,t.activo)} style={{fontSize:10,padding:'2px 6px',borderRadius:0,border:'0.5px solid var(--border2)',background:'none',cursor:'pointer',color:'var(--text2)'}}>{t.activo?'Desactivar':'Activar'}</button>
+                  <button onClick={()=>handleDelete(t.id)} style={{fontSize:10,padding:'2px 6px',borderRadius:0,border:'0.5px solid var(--border2)',background:'none',cursor:'pointer',color:'#800000'}}>Eliminar</button>
                 </div>
               </div>
             </div>
@@ -2041,7 +2043,7 @@ function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,pue
       <Field label="Operador asignado"><input type="text" placeholder="Nombre del operador" value={form.operador} onChange={e=>setForm(f=>({...f,operador:e.target.value}))}/></Field>
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:8}}>
         <Btn outline color="#888" onClick={()=>setShowForm(false)}>Cancelar</Btn>
-        <Btn color="#4A4A8A" onClick={handleSubmit} disabled={saving}>{saving?'Guardando...':'Agregar tractor'}</Btn>
+        <Btn color="#800080" onClick={handleSubmit} disabled={saving}>{saving?'Guardando...':'Agregar tractor'}</Btn>
       </div>
     </Modal>}
     {fichaTractor&&<FichaTractor tractor={fichaTractor} diesel={diesel} mtto={mtto} autorizaciones={autorizaciones} onClose={()=>setFichaTractor(null)}/>}
@@ -2066,21 +2068,21 @@ function Timer({inicio}){
   const [,f]=useState(0)
   useEffect(()=>{const t=setInterval(()=>f(x=>x+1),1000);return()=>clearInterval(t)},[])
   const s=Math.max(0,Math.floor((Date.now()-new Date(inicio).getTime())/1000))
-  return <span style={{fontVariantNumeric:'tabular-nums',fontWeight:600,color:'#BA7517',fontSize:16}}>{Math.floor(s/3600)}:{String(Math.floor(s%3600/60)).padStart(2,'0')}:{String(s%60).padStart(2,'0')}</span>
+  return <span style={{fontVariantNumeric:'tabular-nums',fontWeight:600,color:'#808000',fontSize:16}}>{Math.floor(s/3600)}:{String(Math.floor(s%3600/60)).padStart(2,'0')}:{String(s%60).padStart(2,'0')}</span>
 }
 function AvisoMigracion(){
-  return <div style={{background:'#FAEEDA',border:'1px solid #E5C17A',borderRadius:4,padding:'12px 14px',fontSize:13,color:'#854F0B',marginBottom:14}}>
+  return <div style={{background:'#FFFBD0',border:'1px solid #E5C17A',borderRadius:0,padding:'12px 14px',fontSize:13,color:'#854F0B',marginBottom:14}}>
     ⚠️ Faltan las tablas nuevas en Supabase. Ejecuta el archivo <strong>Jalisco_migracion_taller_vales.sql</strong> en el SQL Editor y presiona ↻.
   </div>
 }
 
 /* ── En espera de refacciones ── */
 const ETAPAS_ESP=[
-  {k:'fecha_paro',titulo:'1 · Diagnóstico y requisición',desde:'fecha_paro',sig:'fecha_requisicion',btn:'Registrar requisición',color:'#A32D2D'},
-  {k:'fecha_requisicion',titulo:'2 · Cotización',desde:'fecha_requisicion',sig:'fecha_cotizacion',btn:'Registrar cotización',color:'#BA7517'},
-  {k:'fecha_cotizacion',titulo:'3 · Orden de compra',desde:'fecha_cotizacion',sig:'fecha_oc',btn:'Registrar orden de compra',color:'#3E6C99'},
-  {k:'fecha_oc',titulo:'4 · Entrega (en camino)',desde:'fecha_oc',sig:'fecha_llegada',btn:'Llegaron las refacciones',color:'#4A4A8A'},
-  {k:'fecha_llegada',titulo:'5 · En taller, por programar',desde:'fecha_llegada',sig:null,btn:'Programar mecánico',color:'#2F7D4B'},
+  {k:'fecha_paro',titulo:'1 · Diagnóstico y requisición',desde:'fecha_paro',sig:'fecha_requisicion',btn:'Registrar requisición',color:'#800000'},
+  {k:'fecha_requisicion',titulo:'2 · Cotización',desde:'fecha_requisicion',sig:'fecha_cotizacion',btn:'Registrar cotización',color:'#808000'},
+  {k:'fecha_cotizacion',titulo:'3 · Orden de compra',desde:'fecha_cotizacion',sig:'fecha_oc',btn:'Registrar orden de compra',color:'#000080'},
+  {k:'fecha_oc',titulo:'4 · Entrega (en camino)',desde:'fecha_oc',sig:'fecha_llegada',btn:'Llegaron las refacciones',color:'#800080'},
+  {k:'fecha_llegada',titulo:'5 · En taller, por programar',desde:'fecha_llegada',sig:null,btn:'Programar mecánico',color:'#008000'},
 ]
 function EsperaRefacciones({ordenes,setOrdenes,mecanicos,tractores,rol,nombre,loading,tablasOk}){
   const puedeProg=rol==='admin'||rol==='programador'
@@ -2135,19 +2137,19 @@ function EsperaRefacciones({ordenes,setOrdenes,mecanicos,tractores,rol,nombre,lo
     </div>
     <p style={{fontSize:12,color:'var(--text3)',margin:'0 0 12px'}}>Tractores parados que esperan requisición, cotización, compra o entrega. Aquí el taller aún no se evalúa. Al llegar las refacciones se envían a <strong>Programación Taller</strong> con un mecánico asignado.</p>
     <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:14}}>
-      <Stat label="Tractores en espera" value={parados} sub="sin refacciones en taller" color="#A32D2D"/>
-      <Stat label="Parado en promedio" value={fmtDias(totProm)} sub="desde el paro" color="#C2491F"/>
-      <Stat label="Listos para programar" value={enEspera.filter(o=>etapaDe(o)===4).length} sub="refacciones ya en taller" color="#2F7D4B"/>
+      <Stat label="Tractores en espera" value={parados} sub="sin refacciones en taller" color="#800000"/>
+      <Stat label="Parado en promedio" value={fmtDias(totProm)} sub="desde el paro" color="#C00000"/>
+      <Stat label="Listos para programar" value={enEspera.filter(o=>etapaDe(o)===4).length} sub="refacciones ya en taller" color="#008000"/>
     </div>
     <div style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap'}}>
       <select value={filtro.tractor} onChange={e=>setFiltro(x=>({...x,tractor:e.target.value}))} style={{width:'auto',padding:'6px 10px'}}><option>Todos</option>{[...new Set(tractores.map(t=>t.id))].sort().map(t=><option key={t}>{t}</option>)}</select>
       <select value={filtro.campo} onChange={e=>setFiltro(x=>({...x,campo:e.target.value}))} style={{width:'auto',padding:'6px 10px'}}><option>Todos</option>{CAMPOS.map(c=><option key={c}>{c}</option>)}</select>
     </div>
     {loading?<Spinner/>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(215px,1fr))',gap:12,alignItems:'start'}}>
-      {ETAPAS_ESP.map((et,i)=>{const col=enEspera.filter(o=>etapaDe(o)===i).sort((a,b)=>new Date(a.fecha_paro||0)-new Date(b.fecha_paro||0));return <div key={et.k} style={{background:'var(--bg2)',borderRadius:4,padding:10,borderTop:'3px solid '+et.color}}>
+      {ETAPAS_ESP.map((et,i)=>{const col=enEspera.filter(o=>etapaDe(o)===i).sort((a,b)=>new Date(a.fecha_paro||0)-new Date(b.fecha_paro||0));return <div key={et.k} style={{background:'var(--bg2)',borderRadius:0,padding:10,borderTop:'3px solid '+et.color}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:8}}><strong style={{fontSize:12}}>{et.titulo}</strong><span style={{fontSize:11,color:'var(--text3)'}}>{col.length}{proms[i]!=null?` · prom ${fmtDias(proms[i])}`:''}</span></div>
         {col.length===0&&<p style={{fontSize:12,color:'var(--text3)',margin:'8px 2px'}}>Sin tractores.</p>}
-        {col.map(o=>{const t=tractorDe(o.tractor_id);const dEt=dias(o[et.desde]),dTot=dias(o.fecha_paro);return <div key={o.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'8px 10px',marginBottom:8}}>
+        {col.map(o=>{const t=tractorDe(o.tractor_id);const dEt=dias(o[et.desde]),dTot=dias(o.fecha_paro);return <div key={o.id} style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'8px 10px',marginBottom:8}}>
           <div style={{display:'flex',justifyContent:'space-between',gap:6}}><strong>{o.tractor_id}</strong><span style={{fontSize:11,color:'var(--text3)'}}>{folioOT(o.id)}</span></div>
           <div style={{fontSize:11,color:'var(--text3)'}}>{t?.campo||''}{o.causa&&o.causa!=='Sin determinar'?` · ${o.causa}`:''}</div>
           <p style={{fontSize:12,margin:'4px 0 6px'}}>{o.descripcion}</p>
@@ -2234,7 +2236,7 @@ function RefsOT({o,edita,guardar}){
       <Field label="No. de requisición"><input type="text" disabled={!edita} value={r.requisicion_no} onChange={e=>setR(x=>({...x,requisicion_no:e.target.value}))}/></Field>
       <Field label="No. de orden de compra"><input type="text" disabled={!edita} value={r.oc_no} onChange={e=>setR(x=>({...x,oc_no:e.target.value}))}/></Field>
     </div>
-    {edita&&cambio&&<div style={{display:'flex',justifyContent:'flex-end'}}><Btn small outline color="#2F7D4B" onClick={()=>guardar({requisicion_no:r.requisicion_no.trim()||null,oc_no:r.oc_no.trim()||null})}>Guardar</Btn></div>}
+    {edita&&cambio&&<div style={{display:'flex',justifyContent:'flex-end'}}><Btn small outline color="#008000" onClick={()=>guardar({requisicion_no:r.requisicion_no.trim()||null,oc_no:r.oc_no.trim()||null})}>Guardar</Btn></div>}
   </div>
 }
 function PanelParo({o,puedeProg,esAdmin,nombre,guardar}){
@@ -2257,32 +2259,32 @@ function PanelParo({o,puedeProg,esAdmin,nombre,guardar}){
     <h4 style={{fontSize:13,margin:'0 0 8px'}}>Paro y refacciones</h4>
     <label style={{display:'flex',gap:8,alignItems:'center',fontSize:13,marginBottom:8}}><input type="checkbox" disabled={!edita} checked={f.requiere_refacciones} onChange={e=>setF(x=>({...x,requiere_refacciones:e.target.checked}))}/> Requiere refacciones (el taller se evalúa desde que llegan)</label>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:'0 12px'}}>
-      {fechas.map(([k,l])=><Field key={k} label={l}><div style={{display:'flex',gap:6}}><input type="datetime-local" disabled={!edita} value={f[k]} onChange={e=>setF(x=>({...x,[k]:e.target.value}))}/>{edita&&!f[k]&&<button onClick={()=>setF(x=>({...x,[k]:aLocal(new Date().toISOString())}))} style={{whiteSpace:'nowrap',padding:'0 8px',border:'0.5px solid var(--border2)',borderRadius:3,background:'var(--bg)',fontSize:11,cursor:'pointer'}}>Ahora</button>}</div></Field>)}
+      {fechas.map(([k,l])=><Field key={k} label={l}><div style={{display:'flex',gap:6}}><input type="datetime-local" disabled={!edita} value={f[k]} onChange={e=>setF(x=>({...x,[k]:e.target.value}))}/>{edita&&!f[k]&&<button onClick={()=>setF(x=>({...x,[k]:aLocal(new Date().toISOString())}))} style={{whiteSpace:'nowrap',padding:'0 8px',border:'0.5px solid var(--border2)',borderRadius:0,background:'var(--bg)',fontSize:11,cursor:'pointer'}}>Ahora</button>}</div></Field>)}
     </div>
-    {edita&&<div style={{display:'flex',justifyContent:'flex-end',marginBottom:8}}><Btn small outline color="#2F7D4B" onClick={guardarFechas}>Guardar fechas</Btn></div>}
-    {desorden&&<p style={{fontSize:12,color:'#A32D2D',margin:'0 0 8px'}}>Las fechas no van en orden cronológico.</p>}
+    {edita&&<div style={{display:'flex',justifyContent:'flex-end',marginBottom:8}}><Btn small outline color="#008000" onClick={guardarFechas}>Guardar fechas</Btn></div>}
+    {desorden&&<p style={{fontSize:12,color:'#800000',margin:'0 0 8px'}}>Las fechas no van en orden cronológico.</p>}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:8,marginBottom:6}}>
-      {seg.segs.map(x=><div key={x.k} style={{border:'0.5px solid var(--border)',borderRadius:3,padding:'6px 8px',background:x.curso?'#FAEEDA':'var(--bg)'}}>
+      {seg.segs.map(x=><div key={x.k} style={{border:'0.5px solid var(--border)',borderRadius:0,padding:'6px 8px',background:x.curso?'#FFFBD0':'var(--bg)'}}>
         <div style={{fontSize:10,color:'var(--text3)'}}>{x.label}</div>
-        <div style={{fontSize:15,fontWeight:600}}>{fmtDias(x.dias)}{x.curso&&<span style={{fontSize:10,color:'#BA7517'}}> en curso</span>}</div></div>)}
-      <div style={{border:'1px solid #C2491F',borderRadius:3,padding:'6px 8px',background:'#FAECE7'}}><div style={{fontSize:10,color:'#993C1D'}}>Total del tractor parado</div><div style={{fontSize:15,fontWeight:700,color:'#993C1D'}}>{fmtDias(seg.total)}</div></div>
+        <div style={{fontSize:15,fontWeight:600}}>{fmtDias(x.dias)}{x.curso&&<span style={{fontSize:10,color:'#808000'}}> en curso</span>}</div></div>)}
+      <div style={{border:'1px solid #C00000',borderRadius:0,padding:'6px 8px',background:'#FFD8C8'}}><div style={{fontSize:10,color:'#993C1D'}}>Total del tractor parado</div><div style={{fontSize:15,fontWeight:700,color:'#993C1D'}}>{fmtDias(seg.total)}</div></div>
     </div>
     {o.tipo==='Correctivo'&&<div style={{marginTop:12}}>
       <h4 style={{fontSize:13,margin:'0 0 8px'}}>Causa de la falla</h4>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
         <select disabled={!edita} value={c.causa} onChange={e=>setC(x=>({...x,causa:e.target.value}))} style={{width:'auto'}}>{CAUSAS.map(x=><option key={x}>{x}</option>)}</select>
         {c.causa==='Mala operación'&&<select disabled={!edita} value={c.causa_detalle} onChange={e=>setC(x=>({...x,causa_detalle:e.target.value}))} style={{width:'auto'}}><option value="">Motivo…</option>{SUBCAUSAS_OP.map(x=><option key={x}>{x}</option>)}</select>}
-        {edita&&<Btn small outline color="#2F7D4B" onClick={()=>{if(c.causa==='Mala operación'&&!c.causa_detalle){alert('Indica el motivo de la mala operación');return}guardar(causaPatch())}}>Guardar causa</Btn>}
+        {edita&&<Btn small outline color="#008000" onClick={()=>{if(c.causa==='Mala operación'&&!c.causa_detalle){alert('Indica el motivo de la mala operación');return}guardar(causaPatch())}}>Guardar causa</Btn>}
       </div>
       <p style={{fontSize:12,margin:'6px 0 0',color:'var(--text2)'}}>{o.causa_confirmada_por?<>Confirmada por <strong>{o.causa_confirmada_por}</strong>{o.causa_confirmada_fecha?' · '+fmtFechaHora(o.causa_confirmada_fecha):''}</>:<>Pendiente de confirmar por el administrador.{(o.causa||'Sin determinar')==='Sin determinar'?' Se requiere definir la causa antes de terminar la OT.':''}</>}</p>
-      {esAdmin&&!o.causa_confirmada_por&&(o.causa||'Sin determinar')!=='Sin determinar'&&<div style={{marginTop:6}}><Btn small color="#4A4A8A" onClick={()=>guardar({causa_confirmada_por:nombre,causa_confirmada_fecha:new Date().toISOString()})}>Confirmar causa</Btn></div>}
+      {esAdmin&&!o.causa_confirmada_por&&(o.causa||'Sin determinar')!=='Sin determinar'&&<div style={{marginTop:6}}><Btn small color="#800080" onClick={()=>guardar({causa_confirmada_por:nombre,causa_confirmada_fecha:new Date().toISOString()})}>Confirmar causa</Btn></div>}
     </div>}
   </div>
 }
 
 /* Equipo de una OT: responsable (mecanico_id) + ayudantes (ayudantes_ids). Las horas se reparten en partes iguales. */
 /* Grupos de mecánicos: taller, campo y externos (se ordenan y se agrupan así en la programación) */
-const GRUPOS=[['taller','Mecánicos de taller','#3E6C99'],['campo','Mecánicos de campo','#2F7D4B'],['externo','Externos','#BA7517']]
+const GRUPOS=[['taller','Mecánicos de taller','#000080'],['campo','Mecánicos de campo','#008000'],['externo','Externos','#808000']]
 const grupoMec=m=>m.externo?'externo':(m.grupo==='campo'?'campo':'taller')
 const equipoOT=o=>[...new Set([o.mecanico_id,...(o.ayudantes_ids||[])].filter(Boolean))]
 const parteOT=(o,mid)=>{const eq=equipoOT(o),n=eq.length;return n>1&&eq.includes(mid)?{...o,horas_estimadas:Number(o.horas_estimadas||0)/n,horas_reales:o.horas_reales==null?null:Number(o.horas_reales)/n}:o}
@@ -2332,7 +2334,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   const mecsActivos=mecanicos.filter(m=>m.activo!==false).sort((a,b)=>GRUPOS.findIndex(g=>g[0]===grupoMec(a))-GRUPOS.findIndex(g=>g[0]===grupoMec(b))||a.nombre.localeCompare(b.nombre))
   const [gCerrados,setGCerrados]=useState({})
   const equipoTxt=o=>{const ay=(o.ayudantes_ids||[]).filter(x=>x!==o.mecanico_id);return mecNombre(o.mecanico_id)+(ay.length?' + '+ay.map(mecNombre).join(', '):'')}
-  const ayudantesSel=(value,onChange,resp)=>{const v=value||[];return <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{mecsActivos.filter(m=>String(m.id)!==String(resp)).map(m=>{const on=v.includes(m.id);return <button type="button" key={m.id} onClick={()=>onChange(on?v.filter(x=>x!==m.id):[...v,m.id])} style={{padding:'4px 10px',borderRadius:5,border:on?'1.5px solid #4A4A8A':'0.5px solid var(--border)',background:on?'#ECECF5':'transparent',color:on?'#3C3489':'var(--text2)',fontSize:12,cursor:'pointer'}}>{on?'✓ ':''}{m.nombre}</button>})}</div>}
+  const ayudantesSel=(value,onChange,resp)=>{const v=value||[];return <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{mecsActivos.filter(m=>String(m.id)!==String(resp)).map(m=>{const on=v.includes(m.id);return <button type="button" key={m.id} onClick={()=>onChange(on?v.filter(x=>x!==m.id):[...v,m.id])} style={{padding:'4px 10px',borderRadius:0,border:on?'1.5px solid #800080':'0.5px solid var(--border)',background:on?'#E0C0E0':'transparent',color:on?'#3C3489':'var(--text2)',fontSize:12,cursor:'pointer'}}>{on?'✓ ':''}{m.nombre}</button>})}</div>}
   const ordenesSemana=w=>{const a=isoDate(addDaysD(thisMon,w*7)),b=isoDate(addDaysD(thisMon,w*7+6));return ordenes.filter(o=>o.estado!==ESPERA&&o.fecha>=a&&o.fecha<=b)}
   /* Jornada 8 h/día (8:00–17:00 con 1 h de comida), lun–sáb: una OT larga se reparte en los días siguientes */
   const JORNADA=8
@@ -2357,7 +2359,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   })()
   const puedeTrabajar=o=>o.estado!=='Terminado'&&o.estado!=='No realizado'&&puedeProg
   const weekLabel=w=>{const a=addDaysD(thisMon,w*7),b=addDaysD(a,5);const f=d=>d.toLocaleDateString('es-MX',{day:'numeric',month:'short'});return f(a)+' – '+f(b)+(w===0?' (esta semana)':'')}
-  const colorEstado=e=>e==='Terminado'?'#2F7D4B':e==='En proceso'?'#BA7517':e==='No realizado'?'#A32D2D':'#3E6C99'
+  const colorEstado=e=>e==='Terminado'?'#008000':e==='En proceso'?'#808000':e==='No realizado'?'#800000':'#000080'
   const badgeEstado=e=>e==='Terminado'?'success':e==='En proceso'?'warning':e==='No realizado'?'danger':'info'
 
   const eliminarOT=async o=>{
@@ -2476,12 +2478,12 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
           <Btn small outline color="#888" onClick={()=>setSemana(s=>Math.min(0,s+1))} disabled={semana>=0}>→</Btn>
         </div>
         {puedeProg&&<div style={{display:'flex',gap:8}}>
-          <Btn outline color="#4A4A8A" onClick={()=>setShowMec(true)}>Mecánicos</Btn>
+          <Btn outline color="#800080" onClick={()=>setShowMec(true)}>Mecánicos</Btn>
           <Btn onClick={()=>{setFForm({...FF0,fecha:hoy,fecha_paro:aLocal(new Date().toISOString())});setNuevo({})}}>+ Abrir OT</Btn>
         </div>}
       </div>
       {mecsActivos.length===0?<EmptyState msg={puedeProg?'Aún no hay mecánicos. Agrégalos con el botón "Mecánicos".':'Aún no hay mecánicos registrados.'}/>:
-      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:4,background:'var(--bg)'}}>
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:0,background:'var(--bg)'}}>
         <table style={{width:'100%',minWidth:780,borderCollapse:'collapse',fontSize:13}}>
           <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>
             <th style={{padding:'10px',textAlign:'left',fontSize:12,color:'var(--text2)',fontWeight:500}}>Mecánico</th>
@@ -2498,12 +2500,12 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
               </tr>
               {!cerr&&ms.map(m=><tr key={m.id} style={{borderBottom:'0.5px solid var(--border)'}}>
               <td style={{padding:'8px 10px',fontWeight:600,verticalAlign:'top',minWidth:110,borderLeft:`5px solid ${gc}`}}>{m.nombre}
-                {(()=>{const hs=DIAS.reduce((s2,_,i)=>s2+(reparto[m.id+'|'+isoDate(addDaysD(mon,i))]||[]).reduce((q,x)=>q+x.h,0),0),cap=JORNADA*6,pc=Math.min(100,hs/cap*100);return <div><div style={{fontSize:11,color:'var(--text3)',fontWeight:400}}>{fmtHrs(hs)} / {cap} h</div><div style={{height:4,borderRadius:2,background:'var(--border)',marginTop:3}}><div style={{height:4,borderRadius:2,width:pc+'%',background:hs>cap?'#A32D2D':hs>=cap*0.85?'#BA7517':gc}}/></div></div>})()}</td>
+                {(()=>{const hs=DIAS.reduce((s2,_,i)=>s2+(reparto[m.id+'|'+isoDate(addDaysD(mon,i))]||[]).reduce((q,x)=>q+x.h,0),0),cap=JORNADA*6,pc=Math.min(100,hs/cap*100);return <div><div style={{fontSize:11,color:'var(--text3)',fontWeight:400}}>{fmtHrs(hs)} / {cap} h</div><div style={{height:4,borderRadius:0,background:'var(--border)',marginTop:3}}><div style={{height:4,borderRadius:0,width:pc+'%',background:hs>cap?'#800000':hs>=cap*0.85?'#808000':gc}}/></div></div>})()}</td>
               {DIAS.map((_,i)=>{
                 const f=isoDate(addDaysD(mon,i)), seg=reparto[m.id+'|'+f]||[], js=seg.map(x=>x.o)
                 return <td key={i} onClick={()=>{if(puedeProg&&js.length===0){setFForm({...FF0,mecanico_id:String(m.id),fecha:f,fecha_paro:aLocal(new Date().toISOString())});setNuevo({})}}}
                   style={{padding:5,verticalAlign:'top',minWidth:118,borderLeft:'0.5px solid var(--border)',background:f===hoy?'var(--bg2)':'transparent',cursor:puedeProg&&js.length===0?'pointer':'default'}}>
-                  {seg.map(({o,h,n,ayuda,eq})=><button key={o.id} onClick={e=>{e.stopPropagation();setDetalleId(o.id)}} style={{display:'block',width:'100%',textAlign:'left',background:o.estado==='En proceso'?'#FAEEDA':'var(--bg)',border:'0.5px solid var(--border)',borderLeft:`4px solid ${colorEstado(o.estado)}`,borderRadius:3,padding:'4px 7px',marginBottom:4,cursor:'pointer',fontSize:12,color:'var(--text)'}}>
+                  {seg.map(({o,h,n,ayuda,eq})=><button key={o.id} onClick={e=>{e.stopPropagation();setDetalleId(o.id)}} style={{display:'block',width:'100%',textAlign:'left',background:o.estado==='En proceso'?'#FFFBD0':'var(--bg)',border:'0.5px solid var(--border)',borderLeft:`4px solid ${colorEstado(o.estado)}`,borderRadius:0,padding:'4px 7px',marginBottom:4,cursor:'pointer',fontSize:12,color:'var(--text)'}}>
                     <strong>{o.tractor_id}{o.tipo==='Correctivo'?' ⚠':''}</strong>
                     <div style={{fontSize:10,color:'var(--text3)'}}>{folioOT(o.id)} · {fmtHrs(h)}{(n>1||Number(o.horas_estimadas)/eq>JORNADA)?` · día ${n}`:''}{eq>1?` · ${eq}${ayuda?' ayuda':''}`:''}</div>
                     <div style={{fontSize:11,color:'var(--text2)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{o.descripcion}</div>
@@ -2517,7 +2519,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         </table>
       </div>}
       <div style={{display:'flex',gap:14,flexWrap:'wrap',fontSize:12,color:'var(--text2)',marginTop:10}}>
-        {[['Programado','#3E6C99'],['En proceso','#BA7517'],['Terminado','#2F7D4B'],['No realizado','#A32D2D']].map(([l,c])=><span key={l}><i style={{display:'inline-block',width:10,height:10,borderRadius:3,background:c,marginRight:5}}/>{l}</span>)}
+        {[['Programado','#000080'],['En proceso','#808000'],['Terminado','#008000'],['No realizado','#800000']].map(([l,c])=><span key={l}><i style={{display:'inline-block',width:10,height:10,borderRadius:0,background:c,marginRight:5}}/>{l}</span>)}
         <span>⚠ Correctivo</span>
       </div>
       <p style={{fontSize:12,color:'var(--text3)'}}>{puedeProg?'Toca una celda vacía para abrir una OT ese día, o una OT para ver su detalle.':'Toca una OT para ver su detalle y avances.'}</p>
@@ -2529,12 +2531,12 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const desde=isoDate(thisMon)
     const mias=ordenes.filter(o=>equipoOT(o).includes(yo)&&(o.fecha>=desde||o.estado==='En proceso')).sort((a,b)=>a.fecha<b.fecha?-1:1)
     const pend=mias.filter(o=>o.estado==='Programado'||o.estado==='En proceso'), fin=mias.filter(o=>o.estado==='Terminado')
-    const card=o=><div key={o.id} style={{border:'0.5px solid var(--border)',borderRadius:4,background:'var(--bg)',padding:'12px 14px',marginBottom:10}}>
+    const card=o=><div key={o.id} style={{border:'0.5px solid var(--border)',borderRadius:0,background:'var(--bg)',padding:'12px 14px',marginBottom:10}}>
       <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><strong>{folioOT(o.id)} · {o.tractor_id} · {o.descripcion}</strong><Badge color={badgeEstado(o.estado)}>{o.estado}</Badge></div>
       <p style={{fontSize:12,color:'var(--text2)',margin:'4px 0 6px'}}>{fmtFechaCorta(o.fecha)} · <Badge color={o.tipo==='Correctivo'?'danger':'gray'}>{o.tipo}</Badge> · Estimado {fmtHrs(o.horas_estimadas)}{o.horas_reales!=null?` · Real ${fmtHrs(o.horas_reales)}`:''}</p>
       {o.estado==='En proceso'&&o.inicio&&<div style={{marginBottom:6}}><Timer inicio={o.inicio}/></div>}
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-        <Btn small outline color="#3E6C99" onClick={()=>setDetalleId(o.id)}>Detalle y avances</Btn>
+        <Btn small outline color="#000080" onClick={()=>setDetalleId(o.id)}>Detalle y avances</Btn>
         {puedeTrabajar(o)&&(o.estado==='En proceso'?<Btn small onClick={()=>abrirTerminar(o.id)}>Terminar trabajo</Btn>:<Btn small onClick={()=>iniciar(o.id)}>Iniciar</Btn>)}
       </div></div>
     return <div>
@@ -2563,7 +2565,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       </Card>:null}
       {Object.keys(porDia).length===0?<EmptyState msg="Aún no hay avances registrados."/>:Object.keys(porDia).sort().reverse().map(d=><div key={d}>
         <p style={{fontSize:11,textTransform:'uppercase',letterSpacing:'.06em',color:'var(--text3)',margin:'16px 0 6px'}}>{fmtFechaCorta(d)}</p>
-        {porDia[d].map(a=>{const o=ordenes.find(x=>x.id===a.ot_id);return <div key={a.id} style={{border:'0.5px solid var(--border)',borderRadius:4,padding:'10px 12px',marginBottom:8,background:'var(--bg)'}}>
+        {porDia[d].map(a=>{const o=ordenes.find(x=>x.id===a.ot_id);return <div key={a.id} style={{border:'0.5px solid var(--border)',borderRadius:0,padding:'10px 12px',marginBottom:8,background:'var(--bg)'}}>
           <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap',fontSize:12,color:'var(--text2)',marginBottom:3}}>
             <strong style={{color:'var(--text)'}}>{o?`${folioOT(o.id)} · ${o.tractor_id} · ${o.descripcion}`:'OT'}</strong>
             <span>{o?mecNombre(o.mecanico_id)+' · ':''}{a.autor}{a.created_at?' · '+fmtFechaHora(a.created_at):''}</span></div>
@@ -2586,7 +2588,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const sOp=con.reduce((s,r)=>s+r.op,0), sN=con.reduce((s,r)=>s+r.n,0), sRep=con.reduce((s,r)=>s+r.rep,0)
     const fMtbf=sN?sOp/sN:null, fMttr=sN?sRep/sN:null, fDisp=fMtbf!=null?fMtbf/(fMtbf+fMttr):null
     const ord=[...filas].sort((a,b)=>(a.mtbf??1e12)-(b.mtbf??1e12))
-    const cls=d=>d==null?'var(--text2)':d<.9?'#A32D2D':d<.95?'#BA7517':'#1E5A36'
+    const cls=d=>d==null?'var(--text2)':d<.9?'#800000':d<.95?'#808000':'#006000'
     return <div>
       <div style={{display:'flex',gap:8,alignItems:'center',marginBottom:12,flexWrap:'wrap'}}>
         <span style={{fontSize:13,color:'var(--text2)'}}>Periodo:</span>
@@ -2595,11 +2597,11 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       </div>
       <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:16}}>
         <Stat label="MTBF flota" value={fmtHrs(fMtbf)} sub="horas operadas entre fallas"/>
-        <Stat label="MTTR flota" value={fmtHrs(fMttr)} sub="horas promedio por reparación" color="#3E6C99"/>
-        <Stat label="Disponibilidad" value={fmtPct(fDisp)} sub="MTBF ÷ (MTBF + MTTR)" color="#4A4A8A"/>
-        <Stat label="Fallas en el periodo" value={filas.reduce((s,r)=>s+r.n,0)} sub="OT correctivas terminadas" color="#C2491F"/>
+        <Stat label="MTTR flota" value={fmtHrs(fMttr)} sub="horas promedio por reparación" color="#000080"/>
+        <Stat label="Disponibilidad" value={fmtPct(fDisp)} sub="MTBF ÷ (MTBF + MTTR)" color="#800080"/>
+        <Stat label="Fallas en el periodo" value={filas.reduce((s,r)=>s+r.n,0)} sub="OT correctivas terminadas" color="#C00000"/>
       </div>
-      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:4,background:'var(--bg)'}}>
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:0,background:'var(--bg)'}}>
         <table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}>
           <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['Tractor','Campo','Horas operadas','Fallas','Horas en taller','MTBF','MTTR','Disponib.'].map(h=><th key={h} style={{padding:'9px 10px',textAlign:'left',fontSize:12,color:'var(--text2)',fontWeight:500,whiteSpace:'nowrap'}}>{h}</th>)}</tr></thead>
           <tbody>{ord.map(r=><tr key={r.id} style={{borderBottom:'0.5px solid var(--border)'}}>
@@ -2617,7 +2619,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         const mtbfSin=sN-nMala>0?sOp/(sN-nMala):null
         const sub={};fs.filter(o=>o.causa==='Mala operación').forEach(o=>{const k=o.causa_detalle||'Sin motivo';sub[k]=(sub[k]||0)+1})
         return <div style={{marginTop:14}}><Card title="Fallas por causa">
-          {Object.entries(porC).sort((a,b)=>b[1]-a[1]).map(([k,v])=><div key={k} style={{display:'grid',gridTemplateColumns:'minmax(140px,230px) 1fr 70px',gap:10,alignItems:'center',fontSize:13,margin:'6px 0'}}><span>{k}</span><div style={{height:12,background:'var(--bg2)',borderRadius:2}}><div style={{width:(v/fs.length*100)+'%',height:'100%',borderRadius:2,background:k==='Mala operación'?'#A32D2D':'#3E6C99'}}/></div><span style={{textAlign:'right',fontWeight:600}}>{v} · {fmtPct(v/fs.length)}</span></div>)}
+          {Object.entries(porC).sort((a,b)=>b[1]-a[1]).map(([k,v])=><div key={k} style={{display:'grid',gridTemplateColumns:'minmax(140px,230px) 1fr 70px',gap:10,alignItems:'center',fontSize:13,margin:'6px 0'}}><span>{k}</span><div style={{height:12,background:'var(--bg2)',borderRadius:0}}><div style={{width:(v/fs.length*100)+'%',height:'100%',borderRadius:0,background:k==='Mala operación'?'#800000':'#000080'}}/></div><span style={{textAlign:'right',fontWeight:600}}>{v} · {fmtPct(v/fs.length)}</span></div>)}
           {nMala>0&&<p style={{fontSize:12,color:'var(--text2)',margin:'10px 0 0'}}>Mala operación: {Object.entries(sub).map(([k,v])=>`${k} (${v})`).join(', ')}.</p>}
           <p style={{fontSize:12,color:'var(--text2)',margin:'8px 0 0'}}><strong>MTBF de la flota sin fallas por mala operación:</strong> {fmtHrs(mtbfSin)} (con ellas: {fmtHrs(fMtbf)}). Las fallas por mala operación sí cuentan en el MTBF; esta cifra las separa para distinguir calidad del equipo de calidad de operación.</p>
         </Card></div>
@@ -2668,7 +2670,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const ok=cf.desde&&cf.hasta&&cf.desde<=cf.hasta
     const L=ok?filtra(cf.desde,cf.hasta):[], R=resumen(L)
     const span=ok?dd(cf.desde,cf.hasta)+1:0, pd=ok?addS(cf.desde,-span):'', ph=ok?addS(cf.desde,-1):'', P=ok?resumen(filtra(pd,ph)):resumen([])
-    const colPct=v=>v==null?'var(--text2)':v<.7?'#A32D2D':v<.85?'#BA7517':'#1E5A36'
+    const colPct=v=>v==null?'var(--text2)':v<.7?'#800000':v<.85?'#808000':'#006000'
     // Por semana o por mes
     const porMes=span>70, g={}
     L.forEach(o=>{const k=porMes?o.fecha.slice(0,7):isoDate(mondayOfD(new Date(o.fecha+'T12:00:00')));(g[k]=g[k]||[]).push(o)})
@@ -2688,12 +2690,12 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const ar=Object.entries(A).map(([a,l])=>[a,resumen(l)]).sort((x,y)=>(x[1].pct??2)-(y[1].pct??2))
     const BD={ok:['success','A tiempo'],late:['warning','Con atraso'],miss:['danger','Incumplida'],run:['info','En curso']}
     const det=[...L].sort((a,b)=>b.fecha.localeCompare(a.fecha))
-    const kpi=(bg,v,l)=><div style={{background:bg,borderRadius:3,padding:'8px 10px'}}><div style={{fontSize:20,fontWeight:700}}>{v}</div><div style={{fontSize:12,color:'var(--text2)'}}>{l}</div></div>
-    const btnP=(p,l)=><button key={p} onClick={()=>preset(p)} style={{padding:'6px 12px',borderRadius:3,cursor:'pointer',fontSize:12,border:cf.pre===p?'1.5px solid #2F7D4B':'0.5px solid var(--border)',background:cf.pre===p?'#E4EFE7':'transparent',color:cf.pre===p?'#1E5A36':'var(--text2)',fontWeight:cf.pre===p?600:400}}>{l}</button>
+    const kpi=(bg,v,l)=><div style={{background:bg,borderRadius:0,padding:'8px 10px'}}><div style={{fontSize:20,fontWeight:700}}>{v}</div><div style={{fontSize:12,color:'var(--text2)'}}>{l}</div></div>
+    const btnP=(p,l)=><button key={p} onClick={()=>preset(p)} style={{padding:'6px 12px',borderRadius:0,cursor:'pointer',fontSize:12,border:cf.pre===p?'1.5px solid #008000':'0.5px solid var(--border)',background:cf.pre===p?'#C0DCC0':'transparent',color:cf.pre===p?'#006000':'var(--text2)',fontWeight:cf.pre===p?600:400}}>{l}</button>
     const unidadesOpc=tractores.filter(t=>cf.campo==='Todos'||t.campo===cf.campo).map(t=>t.id).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
     const th={padding:'8px',textAlign:'left',fontWeight:500,color:'var(--text2)',whiteSpace:'nowrap'}, td={padding:'7px 8px'}
     return <div>
-      <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'10px 12px',marginBottom:14}}>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'flex-end',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'10px 12px',marginBottom:14}}>
         <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Programada desde</label><input type="date" value={cf.desde} onChange={e=>set({desde:e.target.value,pre:''})} style={{width:'auto',padding:'6px 10px'}}/></div>
         <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Programada hasta</label><input type="date" value={cf.hasta} onChange={e=>set({hasta:e.target.value,pre:''})} style={{width:'auto',padding:'6px 10px'}}/></div>
         <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Campo</label><select value={cf.campo} onChange={e=>set({campo:e.target.value,unidad:'Todos'})} style={{width:'auto',padding:'6px 10px'}}><option>Todos</option>{CAMPOS.map(c=><option key={c}>{c}</option>)}</select></div>
@@ -2704,11 +2706,11 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:14,marginBottom:14}}>
         <Card title="Cumplimiento a tiempo">
           <div style={{fontSize:52,fontWeight:700,lineHeight:1,color:colPct(R.pct)}}>{fmtPct(R.pct)}</div>
-          <p style={{fontSize:13,color:'var(--text2)',margin:'6px 0 12px'}}>{R.pct!=null&&P.pct!=null?<><span style={{color:R.pct>=P.pct?'#1E5A36':'#A32D2D',fontWeight:600}}>{R.pct>=P.pct?'▲':'▼'} {Math.abs(Math.round((R.pct-P.pct)*100))} pts</span> contra el periodo anterior ({fD(pd)} a {fD(ph)}: {fmtPct(P.pct)})</>:'Sin periodo anterior para comparar.'}</p>
+          <p style={{fontSize:13,color:'var(--text2)',margin:'6px 0 12px'}}>{R.pct!=null&&P.pct!=null?<><span style={{color:R.pct>=P.pct?'#006000':'#800000',fontWeight:600}}>{R.pct>=P.pct?'▲':'▼'} {Math.abs(Math.round((R.pct-P.pct)*100))} pts</span> contra el periodo anterior ({fD(pd)} a {fD(ph)}: {fmtPct(P.pct)})</>:'Sin periodo anterior para comparar.'}</p>
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-            {kpi('#E6EDF4',R.total,'OT preventivas programadas')}{kpi('#E4EFE7',R.ok,'A tiempo')}
-            {kpi('#FAEEDA',R.late,'Con atraso')}{kpi('#FCEBEB',R.miss,'Incumplidas')}
-            {kpi('#E6EDF4',fmtPct(R.term),'Terminadas (a tiempo + atraso)')}{kpi('#E6EDF4',R.run,'En curso, no cuentan')}
+            {kpi('#A6CAF0',R.total,'OT preventivas programadas')}{kpi('#C0DCC0',R.ok,'A tiempo')}
+            {kpi('#FFFBD0',R.late,'Con atraso')}{kpi('#FFC8C8',R.miss,'Incumplidas')}
+            {kpi('#A6CAF0',fmtPct(R.term),'Terminadas (a tiempo + atraso)')}{kpi('#A6CAF0',R.run,'En curso, no cuentan')}
           </div>
         </Card>
         <Card title={`Cumplimiento por ${porMes?'mes':'semana'}`}>
@@ -2716,17 +2718,17 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
           <div style={{display:'flex',flexDirection:'column',gap:8}}>{Object.keys(g).sort().map(k=>{const r=resumen(g[k]),b=r.base||1
             return <div key={k} style={{display:'grid',gridTemplateColumns:'80px 1fr 48px',gap:10,alignItems:'center',fontSize:13}}>
               <span>{porMes?MES[+k.slice(5,7)-1]+' '+k.slice(2,4):'sem '+fD(k).slice(0,5)}</span>
-              <div title={`${r.ok} a tiempo · ${r.late} con atraso · ${r.miss} incumplidas · ${r.run} en curso`} style={{display:'flex',height:20,borderRadius:3,overflow:'hidden',background:'var(--bg2)'}}>
-                {r.base>0&&<><i style={{width:r.ok/b*100+'%',background:'#2F7D4B'}}/><i style={{width:r.late/b*100+'%',background:'#E3A23B'}}/><i style={{width:r.miss/b*100+'%',background:'#D9534F'}}/></>}</div>
+              <div title={`${r.ok} a tiempo · ${r.late} con atraso · ${r.miss} incumplidas · ${r.run} en curso`} style={{display:'flex',height:20,borderRadius:0,overflow:'hidden',background:'var(--bg2)'}}>
+                {r.base>0&&<><i style={{width:r.ok/b*100+'%',background:'#008000'}}/><i style={{width:r.late/b*100+'%',background:'#E3A23B'}}/><i style={{width:r.miss/b*100+'%',background:'#D9534F'}}/></>}</div>
               <strong style={{textAlign:'right'}}>{fmtPct(r.pct)}</strong></div>})}</div>}
-          <div style={{display:'flex',gap:14,flexWrap:'wrap',fontSize:12,color:'var(--text2)',marginTop:10}}>{[['A tiempo','#2F7D4B'],['Con atraso','#E3A23B'],['No realizado o vencido sin terminar','#D9534F']].map(([l,c])=><span key={l}><i style={{display:'inline-block',width:10,height:10,borderRadius:3,background:c,marginRight:5}}/>{l}</span>)}</div>
+          <div style={{display:'flex',gap:14,flexWrap:'wrap',fontSize:12,color:'var(--text2)',marginTop:10}}>{[['A tiempo','#008000'],['Con atraso','#E3A23B'],['No realizado o vencido sin terminar','#D9534F']].map(([l,c])=><span key={l}><i style={{display:'inline-block',width:10,height:10,borderRadius:0,background:c,marginRight:5}}/>{l}</span>)}</div>
         </Card>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:14,marginBottom:14}}>
         <Card title="Servicio por horas (OT de servicio terminadas)">
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-            {kpi('#E6EDF4',S.length,'Servicios terminados')}{kpi('#E4EFE7',`${dentro.length} · ${fmtPct(conRef.length?dentro.length/conRef.length:null)}`,'Dentro del intervalo')}
-            {kpi('#FAEEDA',fuera.length,'Se pasaron de las horas objetivo')}{kpi('#FCEBEB',promF!=null?fmtN(promF)+' h':'—','Promedio pasado (los tardíos)')}
+            {kpi('#A6CAF0',S.length,'Servicios terminados')}{kpi('#C0DCC0',`${dentro.length} · ${fmtPct(conRef.length?dentro.length/conRef.length:null)}`,'Dentro del intervalo')}
+            {kpi('#FFFBD0',fuera.length,'Se pasaron de las horas objetivo')}{kpi('#FFC8C8',promF!=null?fmtN(promF)+' h':'—','Promedio pasado (los tardíos)')}
           </div>
           <p style={{fontSize:12,color:'var(--text3)',margin:'10px 0 0'}}>Horas objetivo = servicio anterior de la unidad (o el "Último servicio" capturado) + su intervalo.{S.length>conRef.length?` ${S.length-conRef.length} servicio(s) sin referencia anterior no entran en el %.`:''}</p>
         </Card>
@@ -2744,7 +2746,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
               <td style={{...td,fontWeight:600}}>{folioOT(o.id)}</td><td style={td}>{o.tractor_id}</td><td style={td}>{tmap[o.tractor_id]?.campo||'—'}</td><td style={td}>{o.descripcion}</td>
               <td style={{...td,whiteSpace:'nowrap'}}>{fD(o.fecha)}</td><td style={{...td,whiteSpace:'nowrap'}}>{fD(f)}</td>
               <td style={td}><Badge color={bc}>{bl}{c==='late'&&f?` (${dd(o.fecha,f)} d)`:o.estado==='No realizado'?' · no realizado':''}</Badge></td>
-              <td style={{...td,textAlign:'right',whiteSpace:'nowrap'}}>{x?<>{x.obj!=null?fmtN(x.obj):'—'} / <span style={{color:x.obj!=null&&x.km>x.obj?'#A32D2D':'inherit'}}>{fmtN(x.km)}</span></>:'—'}</td></tr>})}</tbody></table></div>}
+              <td style={{...td,textAlign:'right',whiteSpace:'nowrap'}}>{x?<>{x.obj!=null?fmtN(x.obj):'—'} / <span style={{color:x.obj!=null&&x.km>x.obj?'#800000':'inherit'}}>{fmtN(x.km)}</span></>:'—'}</td></tr>})}</tbody></table></div>}
       </Card>
       <div style={{marginTop:14}}><Card title="Cómo se calcula">
         <p style={{fontSize:12,color:'var(--text2)',margin:'0 0 6px'}}><strong>Entran</strong> las OT de tipo Preventivo cuya fecha programada cae en el periodo (no las que siguen en espera de refacciones).</p>
@@ -2762,28 +2764,28 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const programar=x=>{setFForm({...FF0,tractor_id:x.t.id,tipo:'Preventivo',fecha:hoy,descripcion:`Servicio preventivo ${x.intervalo} h (horómetro ${x.horas})`,servicio_400:true,horas_estimadas:'4'});setNuevo({})}
     return <div>
       <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:14}}>
-        <Stat label="Servicios vencidos" value={venc.length} sub="pasaron de su intervalo" color="#A32D2D"/>
-        <Stat label="Próximos" value={prox.length} sub={`faltan ${AVISO} h o menos`} color="#BA7517"/>
-        <Stat label="Sin OT programada" value={sinOT} sub="alertas pendientes de atender" color="#4A4A8A"/>
+        <Stat label="Servicios vencidos" value={venc.length} sub="pasaron de su intervalo" color="#800000"/>
+        <Stat label="Próximos" value={prox.length} sub={`faltan ${AVISO} h o menos`} color="#808000"/>
+        <Stat label="Sin OT programada" value={sinOT} sub="alertas pendientes de atender" color="#800080"/>
       </div>
-      {esAdmin&&<div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:4,padding:'8px 12px',marginBottom:10,fontSize:13}}>
+      {esAdmin&&<div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:0,padding:'8px 12px',marginBottom:10,fontSize:13}}>
         <strong>Intervalo de servicio</strong><span style={{color:'var(--text2)'}}>Por tractor en la columna "Intervalo", o el mismo para todos:</span>
         <input type="number" min="50" step="10" placeholder="400" value={intTodos} onChange={e=>setIntTodos(e.target.value)} style={{width:80,padding:'5px 8px'}}/> h
-        <Btn small outline color="#4A4A8A" onClick={()=>{if(intTodos&&confirm(`¿Cambiar el intervalo de TODOS los tractores a ${intTodos} h?`))cambiarIntervalo(tractores.map(t=>t.id),intTodos).then(()=>setIntTodos(''))}}>Aplicar a todos</Btn></div>}
+        <Btn small outline color="#800080" onClick={()=>{if(intTodos&&confirm(`¿Cambiar el intervalo de TODOS los tractores a ${intTodos} h?`))cambiarIntervalo(tractores.map(t=>t.id),intTodos).then(()=>setIntTodos(''))}}>Aplicar a todos</Btn></div>}
       <p style={{fontSize:12,color:'var(--text3)',margin:'0 0 8px'}}>Las horas salen del horómetro que se captura al cargar diesel. Si un tractor aún no tiene servicio registrado, captura aquí las horas de su último servicio (campo "Último servicio"); después se actualiza solo al terminar cada OT de servicio. La alerta se queda activa hasta que la OT del servicio se termina: entonces se reinicia el conteo con el horómetro de ese momento.</p>
-      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:4,background:'var(--bg)'}}>
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:0,background:'var(--bg)'}}>
         <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
           <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['Tractor','Campo','Horómetro actual','Último servicio','Intervalo','Horas desde el servicio','Faltan / pasadas','Estado','OT del servicio'].map(h=><th key={h} style={{padding:'9px 8px',textAlign:'left',color:'var(--text2)',fontWeight:500}}>{h}</th>)}</tr></thead>
-          <tbody>{filas.map(x=>{const pct=Math.min(100,x.desde/x.intervalo*100),col=x.estado==='Vencido'?'#A32D2D':x.estado==='Próximo'?'#BA7517':'#2F7D4B'
+          <tbody>{filas.map(x=>{const pct=Math.min(100,x.desde/x.intervalo*100),col=x.estado==='Vencido'?'#800000':x.estado==='Próximo'?'#808000':'#008000'
             return <tr key={x.t.id} style={{borderBottom:'0.5px solid var(--border)'}}>
               <td style={{padding:'7px 8px',fontWeight:600}}>{x.t.id}</td><td style={{padding:'7px 8px'}}>{x.t.campo}</td>
               <td style={{padding:'7px 8px'}}>{x.horas.toLocaleString('es-MX')} h</td><td style={{padding:'7px 8px',whiteSpace:'nowrap'}}>{esAdmin&&!x.deOT?<><input type="number" min="0" step="1" defaultValue={x.t.ultimo_servicio_h??''} placeholder={String(x.ult)} key={x.t.id+'-u-'+(x.t.ultimo_servicio_h??'')} onBlur={e=>cambiarUltimo(x.t.id,e.target.value)} style={{width:80,padding:'3px 6px',fontSize:12}}/> h</>:<>{x.ult.toLocaleString('es-MX')} h</>}</td>
               <td style={{padding:'7px 8px'}}>{esAdmin?<input type="number" min="50" step="10" defaultValue={x.intervalo} key={x.t.id+'-'+x.intervalo} onBlur={e=>cambiarIntervalo([x.t.id],e.target.value)} style={{width:70,padding:'3px 6px',fontSize:12}}/>:x.intervalo} h</td>
-              <td style={{padding:'7px 8px',minWidth:150}}><div style={{display:'flex',alignItems:'center',gap:6}}><div style={{flex:1,height:8,background:'var(--bg2)',borderRadius:2,overflow:'hidden'}}><div style={{width:pct+'%',height:'100%',background:col}}/></div><span style={{whiteSpace:'nowrap'}}>{x.desde} / {x.intervalo}</span></div></td>
+              <td style={{padding:'7px 8px',minWidth:150}}><div style={{display:'flex',alignItems:'center',gap:6}}><div style={{flex:1,height:8,background:'var(--bg2)',borderRadius:0,overflow:'hidden'}}><div style={{width:pct+'%',height:'100%',background:col}}/></div><span style={{whiteSpace:'nowrap'}}>{x.desde} / {x.intervalo}</span></div></td>
               <td style={{padding:'7px 8px',fontWeight:600,color:col}}>{x.faltan>=0?`faltan ${x.faltan} h`:`pasado ${Math.abs(x.faltan)} h`}</td>
               <td style={{padding:'7px 8px'}}><Badge color={x.estado==='Vencido'?'danger':x.estado==='Próximo'?'warning':'success'}>{x.estado}</Badge></td>
-              <td style={{padding:'7px 8px'}}>{x.ot?<button onClick={()=>setDetalleId(x.ot.id)} style={{border:'none',background:'none',color:'#3E6C99',cursor:'pointer',fontSize:12,textDecoration:'underline',padding:0}}>{folioOT(x.ot.id)} · {x.ot.estado}</button>
-                :x.estado!=='Al corriente'&&puedeProg?<Btn small color={x.estado==='Vencido'?'#A32D2D':'#BA7517'} onClick={()=>programar(x)}>Programar OT</Btn>:<span style={{color:'var(--text3)'}}>—</span>}</td></tr>})}</tbody>
+              <td style={{padding:'7px 8px'}}>{x.ot?<button onClick={()=>setDetalleId(x.ot.id)} style={{border:'none',background:'none',color:'#000080',cursor:'pointer',fontSize:12,textDecoration:'underline',padding:0}}>{folioOT(x.ot.id)} · {x.ot.estado}</button>
+                :x.estado!=='Al corriente'&&puedeProg?<Btn small color={x.estado==='Vencido'?'#800000':'#808000'} onClick={()=>programar(x)}>Programar OT</Btn>:<span style={{color:'var(--text3)'}}>—</span>}</td></tr>})}</tbody>
         </table>
       </div>
     </div>
@@ -2806,36 +2808,36 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const totales=fallasL.map(x=>x.total).filter(d=>d!=null)
     const hrsProg=progL.reduce((a,x)=>a+(x.total||0)*24,0)
     return <div>
-      <div style={{display:'flex',gap:10,alignItems:'flex-end',marginBottom:12,flexWrap:'wrap',background:'var(--bg)',padding:'10px 12px',borderRadius:4,border:'0.5px solid var(--border)'}}>
+      <div style={{display:'flex',gap:10,alignItems:'flex-end',marginBottom:12,flexWrap:'wrap',background:'var(--bg)',padding:'10px 12px',borderRadius:0,border:'0.5px solid var(--border)'}}>
         <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Tipo de paro</label><select value={pf.tipo} onChange={e=>setPf(x=>({...x,tipo:e.target.value}))} style={{width:'auto',padding:'6px 10px'}}><option>Todos</option><option value="Falla">Falla (no programado)</option><option value="Programado">Programado (preventivo)</option></select></div>
         <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Tractor</label><select value={pf.tractor} onChange={e=>setPf(x=>({...x,tractor:e.target.value}))} style={{width:'auto',padding:'6px 10px'}}><option>Todos</option>{[...new Set(tractores.map(t=>t.id))].sort().map(t=><option key={t}>{t}</option>)}</select></div>
         <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Campo</label><select value={pf.campo} onChange={e=>setPf(x=>({...x,campo:e.target.value}))} style={{width:'auto',padding:'6px 10px'}}><option>Todos</option>{CAMPOS.map(c=><option key={c}>{c}</option>)}</select></div>
         <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Paro desde</label><input type="date" value={pf.desde} onChange={e=>setPf(x=>({...x,desde:e.target.value}))} style={{width:'auto',padding:'6px 10px'}}/></div>
         <div><label style={{fontSize:11,color:'var(--text3)',display:'block'}}>Paro hasta</label><input type="date" value={pf.hasta} onChange={e=>setPf(x=>({...x,hasta:e.target.value}))} style={{width:'auto',padding:'6px 10px'}}/></div>
-        {(pf.tractor!=='Todos'||pf.campo!=='Todos'||pf.desde||pf.hasta||pf.tipo!=='Todos')&&<button onClick={()=>setPf({tractor:'Todos',campo:'Todos',desde:'',hasta:'',tipo:'Todos'})} style={{padding:'6px 10px',borderRadius:3,border:'0.5px solid var(--border)',background:'none',cursor:'pointer',fontSize:12}}>Limpiar</button>}
+        {(pf.tractor!=='Todos'||pf.campo!=='Todos'||pf.desde||pf.hasta||pf.tipo!=='Todos')&&<button onClick={()=>setPf({tractor:'Todos',campo:'Todos',desde:'',hasta:'',tipo:'Todos'})} style={{padding:'6px 10px',borderRadius:0,border:'0.5px solid var(--border)',background:'none',cursor:'pointer',fontSize:12}}>Limpiar</button>}
         <span style={{fontSize:12,color:'var(--text3)'}}>{fallasL.length} fallas · {progL.length} programados</span>
       </div>
       <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:16}}>
-        <Stat label="Tractores parados hoy" value={parados.length} sub="falla o preventivo en curso" color="#A32D2D"/>
-        <Stat label="Paro por falla (promedio)" value={fmtDias(totales.length?totales.reduce((a,b)=>a+b,0)/totales.length:null)} sub="de paro a listo" color="#C2491F"/>
+        <Stat label="Tractores parados hoy" value={parados.length} sub="falla o preventivo en curso" color="#800000"/>
+        <Stat label="Paro por falla (promedio)" value={fmtDias(totales.length?totales.reduce((a,b)=>a+b,0)/totales.length:null)} sub="de paro a listo" color="#C00000"/>
         <Stat label="Paro programado" value={fmtHrs(hrsProg)} sub={`${progL.length} preventivos · no cuentan como falla`} color="#7F77DD"/>
-        {SEGS.map(([k,l],i)=><Stat key={k} label={l} value={fmtDias(prom(i))} sub="promedio" color={i===4?'#2F7D4B':'#3E6C99'}/>)}
+        {SEGS.map(([k,l],i)=><Stat key={k} label={l} value={fmtDias(prom(i))} sub="promedio" color={i===4?'#008000':'#000080'}/>)}
       </div>
-      {(pf.desde||pf.hasta)&&<p style={{fontSize:12,color:'#BA7517',margin:'0 0 6px'}}>Con filtro de fechas también se muestran los tractores que siguen parados aunque su paro haya empezado antes (marcados "sigue parado").</p>}
+      {(pf.desde||pf.hasta)&&<p style={{fontSize:12,color:'#808000',margin:'0 0 6px'}}>Con filtro de fechas también se muestran los tractores que siguen parados aunque su paro haya empezado antes (marcados "sigue parado").</p>}
       <p style={{fontSize:12,color:'var(--text3)',margin:'0 0 8px'}}>Solo el último segmento (llegada → listo) se evalúa al taller y a los mecánicos. Los anteriores son tiempos de gestión: requisición, cotización, compra y entrega.</p>
       {lista.length===0?<EmptyState msg="Aún no hay paros con esos filtros. Las fallas se registran con la fecha de paro de la OT correctiva; los preventivos, al iniciar y terminar el trabajo."/>:
-      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:4,background:'var(--bg)'}}>
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:0,background:'var(--bg)'}}>
         <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
           <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['OT','Tractor','Fecha de paro','Tipo de paro','Causa','Estado',...SEGS.map(x=>x[1]),'Total parado'].map(h=><th key={h} style={{padding:'9px 8px',textAlign:'left',color:'var(--text2)',fontWeight:500}}>{h}</th>)}</tr></thead>
           <tbody>{lista.map(({o,segs,total,tipoParo,fp})=><tr key={o.id} onClick={()=>setDetalleId(o.id)} style={{borderBottom:'0.5px solid var(--border)',cursor:'pointer'}}>
             <td style={{padding:'7px 8px',fontWeight:600}}>{folioOT(o.id)}</td><td style={{padding:'7px 8px'}}>{o.tractor_id}</td>
-            <td style={{padding:'7px 8px',whiteSpace:'nowrap'}}>{fmtDMY(fp)}{((pf.desde&&fp.slice(0,10)<pf.desde)||(pf.hasta&&fp.slice(0,10)>pf.hasta))&&<div style={{fontSize:10,color:'#BA7517'}}>sigue parado</div>}</td>
+            <td style={{padding:'7px 8px',whiteSpace:'nowrap'}}>{fmtDMY(fp)}{((pf.desde&&fp.slice(0,10)<pf.desde)||(pf.hasta&&fp.slice(0,10)>pf.hasta))&&<div style={{fontSize:10,color:'#808000'}}>sigue parado</div>}</td>
             <td style={{padding:'7px 8px'}}><Badge color={tipoParo==='Falla'?'danger':'purple'}>{tipoParo==='Falla'?'Falla':'Programado'}</Badge></td>
             <td style={{padding:'7px 8px'}}>{tipoParo==='Falla'?(o.causa||'Sin determinar'):'—'}</td>
             <td style={{padding:'7px 8px'}}><Badge color={badgeEstado(o.estado)}>{o.estado}</Badge></td>
-            {tipoParo==='Falla'?segs.map(x=><td key={x.k} style={{padding:'7px 8px',background:x.curso?'#FAEEDA':'transparent'}}>{fmtDias(x.dias)}{x.curso?' ':''}</td>)
+            {tipoParo==='Falla'?segs.map(x=><td key={x.k} style={{padding:'7px 8px',background:x.curso?'#FFFBD0':'transparent'}}>{fmtDias(x.dias)}{x.curso?' ':''}</td>)
               :<td colSpan={SEGS.length} style={{padding:'7px 8px',color:'var(--text3)'}}>Preventivo · {o.descripcion}</td>}
-            <td style={{padding:'7px 8px',fontWeight:700,color:tipoParo==='Falla'?'#993C1D':'#4A4A8A'}}>{tipoParo==='Falla'?fmtDias(total):fmtHrs(total*24)}</td></tr>)}</tbody>
+            <td style={{padding:'7px 8px',fontWeight:700,color:tipoParo==='Falla'?'#993C1D':'#800080'}}>{tipoParo==='Falla'?fmtDias(total):fmtHrs(total*24)}</td></tr>)}</tbody>
         </table>
       </div>}
       {(()=>{
@@ -2855,16 +2857,16 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         return <div style={{marginTop:22}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:8}}>
             <h3 style={{fontSize:15,margin:0}}>Tractores con ingresos, permanencia y/o salida de taller</h3>
-            <Btn small outline color="#2F7D4B" onClick={exportar}>Excel</Btn>
+            <Btn small outline color="#008000" onClick={exportar}>Excel</Btn>
           </div>
           <p style={{fontSize:12,color:'var(--text3)',margin:'0 0 8px'}}>Se arma sola con las OT y respeta los filtros de arriba. Los que siguen en taller aparecen primero.</p>
           {filas.length===0?<EmptyState msg="Sin tractores en taller con esos filtros."/>:
-          <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:4,background:'var(--bg)'}}>
+          <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:0,background:'var(--bg)'}}>
             <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
               <thead><tr style={{background:'#FAC82E'}}>{['TRACTOR','FECHA DE INGRESO','FECHA DE SALIDA','DÍAS INACTIVO','CAMPO','MODELO','MARCA'].map(h=><th key={h} style={{padding:'8px',textAlign:'left',fontWeight:700,color:'#222'}}>{h}</th>)}</tr></thead>
               <tbody>{filas.map(f=><tr key={f.o.id} style={{borderBottom:'0.5px solid var(--border)'}}>
                 <td style={{padding:'6px 8px',fontWeight:600}}>{f.tractor}</td><td style={{padding:'6px 8px'}}>{f.ingreso}</td>
-                <td style={{padding:'6px 8px',fontWeight:f.abierto?600:400,color:f.abierto?'#A32D2D':'inherit'}}>{f.salida}</td>
+                <td style={{padding:'6px 8px',fontWeight:f.abierto?600:400,color:f.abierto?'#800000':'inherit'}}>{f.salida}</td>
                 <td style={{padding:'6px 8px'}}>{f.dias}</td><td style={{padding:'6px 8px'}}>{f.campo}</td><td style={{padding:'6px 8px'}}>{f.modelo}</td><td style={{padding:'6px 8px'}}>{f.marca}</td></tr>)}</tbody>
             </table>
           </div>}
@@ -2885,13 +2887,13 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       const p=v==null?0:Math.min(100,v/max*100), bajo=v!=null&&avg!=null&&v<avg
       return <div key={label} style={{display:'grid',gridTemplateColumns:'100px 1fr 48px',gap:10,alignItems:'center',margin:'9px 0',fontSize:13}}>
         <span>{label}</span>
-        <div style={{position:'relative',height:16,background:'var(--bg2)',borderRadius:2}}>
-          <div style={{position:'absolute',inset:'0 auto 0 0',width:p+'%',borderRadius:2,background:v==null?'transparent':bajo?'#BA7517':'#2F7D4B'}}/>
+        <div style={{position:'relative',height:16,background:'var(--bg2)',borderRadius:0}}>
+          <div style={{position:'absolute',inset:'0 auto 0 0',width:p+'%',borderRadius:0,background:v==null?'transparent':bajo?'#808000':'#008000'}}/>
           {avg!=null&&<div title="Promedio del taller" style={{position:'absolute',top:-3,bottom:-3,width:2,background:'var(--text)',left:Math.min(100,avg/max*100)+'%'}}/>}
         </div>
         <span style={{textAlign:'right',fontWeight:600}}>{fmtPct(v)}</span></div>
     }
-    const delta=(v,a)=>v==null||a==null?'':<span style={{color:v>=a?'#1E5A36':'#A32D2D',fontSize:12}}> {v>=a?'▲':'▼'} {Math.abs(Math.round((v-a)*100))} pts</span>
+    const delta=(v,a)=>v==null||a==null?'':<span style={{color:v>=a?'#006000':'#800000',fontSize:12}}> {v>=a?'▲':'▼'} {Math.abs(Math.round((v-a)*100))} pts</span>
     const tendencia=[-3,-2,-1,0].map(k=>{
       const pp=mecsActivos.map(m=>perfOT(ordenesSemana(k).filter(o=>equipoOT(o).includes(m.id)).map(o=>parteOT(o,m.id)),hoy)).filter(p=>p.cump!=null)
       return{k,c:pp.length?pp.reduce((s,p)=>s+p.cump,0)/pp.length:null}
@@ -2904,17 +2906,17 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       </div>
       <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:16}}>
         <Stat label="Cumplimiento del taller" value={fmtPct(avgC)} sub="terminados ÷ asignados (promedio)"/>
-        <Stat label="Eficiencia del taller" value={fmtPct(avgE)} sub="horas estimadas ÷ reales (promedio)" color="#3E6C99"/>
-        <Stat label="OT terminadas" value={`${team.fin} de ${team.asig}`} sub={`${team.corr} correctivas`} color="#4A4A8A"/>
-        <Stat label="Horas trabajadas" value={fmtHrs(team.real)} sub={`${fmtHrs(team.est)} estimadas`} color="#C2491F"/>
-        <Stat label="Días de trabajo" value={fmtDias(team.diasTrab)} sub="llegada de refacciones → listo" color="#1E5A36"/>
+        <Stat label="Eficiencia del taller" value={fmtPct(avgE)} sub="horas estimadas ÷ reales (promedio)" color="#000080"/>
+        <Stat label="OT terminadas" value={`${team.fin} de ${team.asig}`} sub={`${team.corr} correctivas`} color="#800080"/>
+        <Stat label="Horas trabajadas" value={fmtHrs(team.real)} sub={`${fmtHrs(team.est)} estimadas`} color="#C00000"/>
+        <Stat label="Días de trabajo" value={fmtDias(team.diasTrab)} sub="llegada de refacciones → listo" color="#006000"/>
       </div>
-      {team.espera>0&&<div style={{background:'#FAEEDA',color:'#854F0B',borderRadius:3,padding:'8px 12px',fontSize:12,marginBottom:14}}>{team.espera} OT de esta semana esperan refacciones: no cuentan en el cumplimiento ni en la eficiencia hasta que lleguen al taller.</div>}
+      {team.espera>0&&<div style={{background:'#FFFBD0',color:'#854F0B',borderRadius:0,padding:'8px 12px',fontSize:12,marginBottom:14}}>{team.espera} OT de esta semana esperan refacciones: no cuentan en el cumplimiento ni en la eficiencia hasta que lleguen al taller.</div>}
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:14,marginBottom:14}}>
         <Card title="Cumplimiento por mecánico"><p style={{fontSize:11,color:'var(--text3)',margin:'-6px 0 4px'}}>La línea negra es el promedio del taller.</p>{per.map(p=>bar(p.m.nombre,p.cump,1,avgC))}</Card>
         <Card title="Eficiencia por mecánico"><p style={{fontSize:11,color:'var(--text3)',margin:'-6px 0 4px'}}>100% = tardó lo estimado. Más es mejor.</p>{per.map(p=>bar(p.m.nombre,p.efi,1.5,avgE))}</Card>
       </div>
-      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:4,background:'var(--bg)',marginBottom:14}}>
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:0,background:'var(--bg)',marginBottom:14}}>
         <table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}>
           <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['Mecánico','Asignadas','Terminadas','Correctivas','Horas reales','Horas estim.','Cumplimiento','Eficiencia'].map(h=><th key={h} style={{padding:'9px 10px',textAlign:'left',fontSize:12,color:'var(--text2)',fontWeight:500,whiteSpace:'nowrap'}}>{h}</th>)}</tr></thead>
           <tbody>
@@ -2932,7 +2934,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       <Card title="Cumplimiento promedio del taller, últimas 4 semanas (indicador del jefe de taller)">
         <div style={{display:'flex',gap:14,alignItems:'flex-end',height:130,paddingTop:6}}>
           {tendencia.map(t=><div key={t.k} style={{flex:1,display:'flex',flexDirection:'column',justifyContent:'flex-end',alignItems:'center',height:'100%',gap:4,fontSize:12,color:'var(--text2)'}}>
-            <span>{fmtPct(t.c)}</span><div style={{width:'100%',maxWidth:56,height:(t.c||0)*80,background:t.k===semDes?'#1E5A36':'#2F7D4B',borderRadius:'4px 4px 0 0'}}/><span>{t.k===0?'Esta':'Sem '+t.k}</span></div>)}
+            <span>{fmtPct(t.c)}</span><div style={{width:'100%',maxWidth:56,height:(t.c||0)*80,background:t.k===semDes?'#006000':'#008000',borderRadius:'4px 4px 0 0'}}/><span>{t.k===0?'Esta':'Sem '+t.k}</span></div>)}
         </div>
       </Card>
     </div>
@@ -2943,9 +2945,9 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     <h2 style={{fontFamily:'var(--font-titulo)',textTransform:'uppercase',letterSpacing:'.03em',fontSize:22,fontWeight:700,margin:'0 0 12px'}}>Programación Taller</h2>
     {!tablasOk&&<AvisoMigracion/>}
     <div style={{display:'flex',gap:2,overflowX:'auto',borderBottom:'0.5px solid var(--border)',marginBottom:14}}>
-      {tabs.map(([k,l])=><button key={k} onClick={()=>setTab(k)} style={{background:'none',border:'none',cursor:'pointer',padding:'10px 14px',fontSize:13,whiteSpace:'nowrap',borderBottom:tabAct===k?'2px solid #2F7D4B':'2px solid transparent',color:tabAct===k?'#1E5A36':'var(--text2)',fontWeight:tabAct===k?600:400}}>{l}{k==='servicios'&&calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente'&&!x.ot).length>0&&<span style={{marginLeft:6,background:'#BA7517',color:'#fff',borderRadius:4,fontSize:11,padding:'1px 7px'}}>{calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente'&&!x.ot).length}</span>}{k==='espera'&&ordenes.filter(o=>o.estado===ESPERA).length>0&&<span style={{marginLeft:6,background:'#A32D2D',color:'#fff',borderRadius:4,fontSize:11,padding:'1px 7px'}}>{ordenes.filter(o=>o.estado===ESPERA).length}</span>}</button>)}
+      {tabs.map(([k,l])=><button key={k} onClick={()=>setTab(k)} style={{background:'none',border:'none',cursor:'pointer',padding:'10px 14px',fontSize:13,whiteSpace:'nowrap',borderBottom:tabAct===k?'2px solid #008000':'2px solid transparent',color:tabAct===k?'#006000':'var(--text2)',fontWeight:tabAct===k?600:400}}>{l}{k==='servicios'&&calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente'&&!x.ot).length>0&&<span style={{marginLeft:6,background:'#808000',color:'#fff',borderRadius:0,fontSize:11,padding:'1px 7px'}}>{calcServicios(tractores,diesel,ordenes).filter(x=>x.estado!=='Al corriente'&&!x.ot).length}</span>}{k==='espera'&&ordenes.filter(o=>o.estado===ESPERA).length>0&&<span style={{marginLeft:6,background:'#800000',color:'#fff',borderRadius:0,fontSize:11,padding:'1px 7px'}}>{ordenes.filter(o=>o.estado===ESPERA).length}</span>}</button>)}
     </div>
-    <div style={{background:'#E6EDF4',color:'#27496D',borderRadius:3,padding:'8px 12px',fontSize:12,marginBottom:14}}>{PERM_TALLER[rol]||PERM_TALLER.consulta}</div>
+    <div style={{background:'#A6CAF0',color:'#000060',borderRadius:0,padding:'8px 12px',fontSize:12,marginBottom:14}}>{PERM_TALLER[rol]||PERM_TALLER.consulta}</div>
     {loading?<Spinner/>:body}
 
     {nuevo&&<Modal title="Abrir orden de trabajo (OT)" onClose={()=>setNuevo(null)}>
@@ -2963,7 +2965,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         <Field label="No. de orden de compra"><input type="text" value={fForm.oc_no} onChange={e=>setFForm(f=>({...f,oc_no:e.target.value}))}/></Field>
       </div>
       <Field label="Horas estimadas"><input type="number" min="0.5" step="0.5" value={fForm.horas_estimadas} onChange={e=>setFForm(f=>({...f,horas_estimadas:e.target.value}))}/></Field>
-      {fForm.tipo==='Correctivo'&&<div style={{background:'var(--bg2)',borderRadius:3,padding:'10px 12px',marginBottom:12}}>
+      {fForm.tipo==='Correctivo'&&<div style={{background:'var(--bg2)',borderRadius:0,padding:'10px 12px',marginBottom:12}}>
         <Field label="Día y hora del paro del tractor"><input type="datetime-local" value={fForm.fecha_paro} onChange={e=>setFForm(f=>({...f,fecha_paro:e.target.value}))}/></Field>
         <label style={{display:'flex',gap:8,alignItems:'center',fontSize:13}}><input type="checkbox" checked={fForm.requiere_refacciones} onChange={e=>setFForm(f=>({...f,requiere_refacciones:e.target.checked}))}/> Requiere refacciones: la OT pasa a "En espera de refacciones" hasta que lleguen</label>
         <p style={{fontSize:11,color:'var(--text3)',margin:'6px 0 0'}}>La causa de la falla, la requisición, cotización y orden de compra se registran en el detalle de la OT.</p>
@@ -2981,11 +2983,11 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       <p style={{fontSize:11,color:'var(--text3)',margin:'0 0 10px'}}>Abierta por {detalle.creado_por||'—'}{detalle.created_at?' · '+fmtFechaHora(detalle.created_at):''}</p>
       <h4 style={{fontSize:13,margin:'8px 0'}}>Avances</h4>
       {avances.filter(a=>a.ot_id===detalle.id).length===0?<p style={{fontSize:12,color:'var(--text3)'}}>Sin avances todavía.</p>:
-        avances.filter(a=>a.ot_id===detalle.id).sort((a,b)=>(a.created_at||a.fecha)<(b.created_at||b.fecha)?-1:1).map(a=><div key={a.id} style={{border:'0.5px solid var(--border)',borderRadius:3,padding:'8px 10px',marginBottom:6,fontSize:13}}>
+        avances.filter(a=>a.ot_id===detalle.id).sort((a,b)=>(a.created_at||a.fecha)<(b.created_at||b.fecha)?-1:1).map(a=><div key={a.id} style={{border:'0.5px solid var(--border)',borderRadius:0,padding:'8px 10px',marginBottom:6,fontSize:13}}>
           <div style={{fontSize:11,color:'var(--text3)',marginBottom:2}}>{fmtFechaCorta(a.fecha)} · {a.autor}{a.created_at?' · '+fmtFechaHora(a.created_at):''}</div>{a.texto}</div>)}
       {puedeProg&&detalle.estado!=='Terminado'&&<div style={{marginTop:10}}>
         <Field label="Agregar avance (solo administrador)"><textarea value={mTxt} onChange={e=>setMTxt(e.target.value)} style={{width:'100%',minHeight:60}}/></Field>
-        <div style={{display:'flex',justifyContent:'flex-end'}}><Btn small outline color="#2F7D4B" onClick={()=>guardarAvance(detalle.id,mTxt,()=>setMTxt(''))}>Guardar avance</Btn></div>
+        <div style={{display:'flex',justifyContent:'flex-end'}}><Btn small outline color="#008000" onClick={()=>guardarAvance(detalle.id,mTxt,()=>setMTxt(''))}>Guardar avance</Btn></div>
       </div>}
       <RefsOT key={'r'+detalle.id} o={detalle} edita={puedeProg&&detalle.estado!=='Terminado'} guardar={patch=>actualizarOT(detalle.id,patch)}/>
       {(detalle.tipo==='Correctivo'||detalle.requiere_refacciones)&&<PanelParo key={detalle.id} o={detalle} puedeProg={puedeProg} esAdmin={esAdmin} nombre={nombre} guardar={patch=>actualizarOT(detalle.id,patch)}/>}
@@ -2994,15 +2996,15 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
           <input type="date" value={repro.fecha||detalle.fecha} onChange={e=>setRepro(r=>({...r,fecha:e.target.value}))} style={{width:'auto'}}/>
           <select value={repro.mecanico_id||detalle.mecanico_id} onChange={e=>setRepro(r=>({...r,mecanico_id:e.target.value}))} style={{width:'auto'}}>{mecsActivos.map(m=><option key={m.id} value={m.id}>{m.nombre}</option>)}</select>
-          <Btn small outline color="#4A4A8A" onClick={async()=>{if(await actualizarOT(detalle.id,{fecha:repro.fecha||detalle.fecha,mecanico_id:Number(repro.mecanico_id||detalle.mecanico_id),...((detalle.ayudantes_ids||[]).includes(Number(repro.mecanico_id))?{ayudantes_ids:detalle.ayudantes_ids.filter(x=>x!==Number(repro.mecanico_id))}:{}),estado:detalle.estado==='No realizado'?'Programado':detalle.estado}))setRepro({fecha:'',mecanico_id:''})}}>Guardar cambio</Btn>
-          {detalle.estado==='Programado'&&<Btn small outline color="#A32D2D" onClick={()=>actualizarOT(detalle.id,{estado:'No realizado'})}>Marcar no realizado</Btn>}
-          {detalle.tipo==='Correctivo'&&(detalle.estado==='Programado'||detalle.estado==='En proceso')&&<Btn small outline color="#BA7517" onClick={async()=>{if(confirm('¿Mandar esta OT a "En espera de refacciones"? Saldrá de la programación hasta que lleguen.')){if(await actualizarOT(detalle.id,{estado:ESPERA,requiere_refacciones:true,fecha_llegada:null,inicio:null}))setDetalleId(null)}}}>Mandar a espera de refacciones</Btn>}
+          <Btn small outline color="#800080" onClick={async()=>{if(await actualizarOT(detalle.id,{fecha:repro.fecha||detalle.fecha,mecanico_id:Number(repro.mecanico_id||detalle.mecanico_id),...((detalle.ayudantes_ids||[]).includes(Number(repro.mecanico_id))?{ayudantes_ids:detalle.ayudantes_ids.filter(x=>x!==Number(repro.mecanico_id))}:{}),estado:detalle.estado==='No realizado'?'Programado':detalle.estado}))setRepro({fecha:'',mecanico_id:''})}}>Guardar cambio</Btn>
+          {detalle.estado==='Programado'&&<Btn small outline color="#800000" onClick={()=>actualizarOT(detalle.id,{estado:'No realizado'})}>Marcar no realizado</Btn>}
+          {detalle.tipo==='Correctivo'&&(detalle.estado==='Programado'||detalle.estado==='En proceso')&&<Btn small outline color="#808000" onClick={async()=>{if(confirm('¿Mandar esta OT a "En espera de refacciones"? Saldrá de la programación hasta que lleguen.')){if(await actualizarOT(detalle.id,{estado:ESPERA,requiere_refacciones:true,fecha_llegada:null,inicio:null}))setDetalleId(null)}}}>Mandar a espera de refacciones</Btn>}
         </div>
       </div>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16,flexWrap:'wrap'}}>
-        {puedeProg&&<Btn small outline color="#3E6C99" onClick={()=>abrirEdicion(detalle)}>Editar OT</Btn>}
-        {puedeProg&&<Btn small outline color="#A32D2D" onClick={()=>eliminarOT(detalle)}>Eliminar OT</Btn>}
-        <Btn small outline color="#3E6C99" onClick={()=>setPrintId(detalle.id)}>Imprimir OT</Btn>
+        {puedeProg&&<Btn small outline color="#000080" onClick={()=>abrirEdicion(detalle)}>Editar OT</Btn>}
+        {puedeProg&&<Btn small outline color="#800000" onClick={()=>eliminarOT(detalle)}>Eliminar OT</Btn>}
+        <Btn small outline color="#000080" onClick={()=>setPrintId(detalle.id)}>Imprimir OT</Btn>
         {puedeTrabajar(detalle)&&(detalle.estado==='En proceso'?<Btn onClick={()=>abrirTerminar(detalle.id)}>Terminar trabajo</Btn>:<Btn onClick={()=>iniciar(detalle.id)}>Iniciar trabajo</Btn>)}
       </div>
     </Modal>}
@@ -3022,7 +3024,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     {finId&&<Modal title="Terminar trabajo" onClose={()=>setFinId(null)}>
       <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 10px'}}>{folioOT(finId)} · El reloj midió el tiempo sugerido. Ajústalo si hubo pausas o paros.</p>
       <Field label="Horas reales de trabajo"><input type="number" min="0.1" step="0.1" value={horasReales} onChange={e=>setHorasReales(e.target.value)}/></Field>
-      {ordenes.find(x=>x.id===finId)?.servicio_400&&<div style={{background:'var(--bg2)',borderRadius:3,padding:'10px 12px 2px',marginBottom:12}}>
+      {ordenes.find(x=>x.id===finId)?.servicio_400&&<div style={{background:'var(--bg2)',borderRadius:0,padding:'10px 12px 2px',marginBottom:12}}>
         <Field label="Horómetro al que se hizo el servicio *"><input type="number" step="0.1" value={horoServ} onChange={e=>setHoroServ(e.target.value)}/></Field>
         <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 10px'}}>Viene precargado con el último horómetro de Diesel; cámbialo si el tractor entró a servicio a otras horas. {Number(horoServ)>0&&<>El siguiente servicio tocará a las <strong>{(Number(horoServ)+(calcServicios(tractores,diesel,ordenes).find(y=>y.t.id===ordenes.find(z=>z.id===finId)?.tractor_id)?.intervalo||INTERVALO)).toLocaleString('es-MX')} h</strong>.</>}</p>
       </div>}
@@ -3048,11 +3050,11 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
 
     {printId&&(()=>{const o=ordenes.find(x=>x.id===printId);if(!o)return null;const t=tractorDe(o.tractor_id)
       return <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:2000,overflowY:'auto',padding:'24px 12px'}}>
-        <div style={{maxWidth:760,margin:'0 auto',background:'#fff',borderRadius:3,padding:'40px 48px',color:'#1a1a18'}}>
+        <div style={{maxWidth:760,margin:'0 auto',background:'#fff',borderRadius:0,padding:'40px 48px',color:'#1a1a18'}}>
           <div className="no-print" style={{display:'flex',justifyContent:'flex-end',gap:8,marginBottom:20}}>
-            <button onClick={()=>window.print()} style={{padding:'8px 18px',borderRadius:3,background:'#3E6C99',color:'#fff',border:'none',cursor:'pointer',fontSize:13,fontWeight:500}}>Imprimir / Guardar PDF</button>
-            <button onClick={()=>setPrintId(null)} style={{padding:'8px 18px',borderRadius:3,background:'none',border:'0.5px solid #ccc',cursor:'pointer',fontSize:13}}>Cerrar</button></div>
-          <div style={{textAlign:'center',marginBottom:24,borderBottom:'2px solid #2F7D4B',paddingBottom:16}}>
+            <button onClick={()=>window.print()} style={{padding:'8px 18px',borderRadius:0,background:'#000080',color:'#fff',border:'none',cursor:'pointer',fontSize:13,fontWeight:500}}>Imprimir / Guardar PDF</button>
+            <button onClick={()=>setPrintId(null)} style={{padding:'8px 18px',borderRadius:0,background:'none',border:'0.5px solid #ccc',cursor:'pointer',fontSize:13}}>Cerrar</button></div>
+          <div style={{textAlign:'center',marginBottom:24,borderBottom:'2px solid #008000',paddingBottom:16}}>
             <h1 style={{fontSize:22,fontWeight:700,margin:'0 0 4px'}}>Orden de Trabajo {folioOT(o.id)}</h1>
             <p style={{fontSize:13,color:'#5F5E5A',margin:0}}>Grupo Molina · Taller de Maquinaria Jalisco</p></div>
           <table style={{width:'100%',fontSize:13,borderCollapse:'collapse',marginBottom:20}}><tbody>
@@ -3066,7 +3068,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
             <tr><td style={{padding:'6px 0',fontWeight:600}}>Estado:</td><td><strong>{o.estado}</strong></td></tr>
             <tr><td style={{padding:'6px 0',fontWeight:600}}>Abierta por:</td><td>{o.creado_por||'—'}</td></tr></tbody></table>
           <p style={{fontWeight:600,fontSize:13,marginBottom:6}}>Trabajo a realizar:</p>
-          <p style={{fontSize:13,background:'#f7f7f5',padding:'10px 12px',borderRadius:3,marginBottom:20}}>{o.descripcion}</p>
+          <p style={{fontSize:13,background:'#f7f7f5',padding:'10px 12px',borderRadius:0,marginBottom:20}}>{o.descripcion}</p>
           <p style={{fontWeight:600,fontSize:13,marginBottom:6}}>Avances:</p>
           {avances.filter(a=>a.ot_id===o.id).length===0?<p style={{fontSize:13,color:'#888',marginBottom:20}}>Sin avances registrados.</p>:avances.filter(a=>a.ot_id===o.id).map(a=><p key={a.id} style={{fontSize:13,margin:'0 0 6px'}}><strong>{a.fecha}</strong> ({a.autor}): {a.texto}</p>)}
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:30,marginTop:56}}>
@@ -3160,7 +3162,7 @@ function Vales({vales,setVales,tractores,diesel,presupuestos,rol,nombre,loading,
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`vales_${desde}_${hasta}.csv`;a.click()
   }
 
-  const tabBtn=(k,l)=><button key={k} onClick={()=>setTab(k)} style={{background:'none',border:'none',cursor:'pointer',padding:'10px 14px',fontSize:13,whiteSpace:'nowrap',borderBottom:tab===k?'2px solid #2F7D4B':'2px solid transparent',color:tab===k?'#1E5A36':'var(--text2)',fontWeight:tab===k?600:400}}>{l}</button>
+  const tabBtn=(k,l)=><button key={k} onClick={()=>setTab(k)} style={{background:'none',border:'none',cursor:'pointer',padding:'10px 14px',fontSize:13,whiteSpace:'nowrap',borderBottom:tab===k?'2px solid #008000':'2px solid transparent',color:tab===k?'#006000':'var(--text2)',fontWeight:tab===k?600:400}}>{l}</button>
   const filtros=<div style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap',alignItems:'center'}} className="no-print">
     {tab==='reporte'&&<><span style={{fontSize:12,color:'var(--text2)'}}>Del</span><input type="date" value={desde} onChange={e=>setDesde(e.target.value)} style={{width:'auto'}}/><span style={{fontSize:12,color:'var(--text2)'}}>al</span><input type="date" value={hasta} onChange={e=>setHasta(e.target.value)} style={{width:'auto'}}/></>}
     <select value={fEstado} onChange={e=>setFEstado(e.target.value)} style={{width:'auto',padding:'7px 12px'}}>{['Todos','Vigente','Ejecutado','Vencido','Cancelado'].map(x=><option key={x}>{x}</option>)}</select>
@@ -3175,16 +3177,16 @@ function Vales({vales,setVales,tractores,diesel,presupuestos,rol,nombre,loading,
         <td style={{padding:'8px 10px'}}><Badge color={badgeVale(v._e)}>{v._e}</Badge></td>
         <td style={{padding:'8px 10px',fontWeight:600}}>{v.tractor_id}</td>
         <td style={{padding:'8px 10px'}}>{v.litros_autorizados} L</td>
-        <td style={{padding:'8px 10px',color:v.litros_cargados!=null&&Number(v.litros_cargados)>Number(v.litros_autorizados)?'#A32D2D':'inherit'}}>{v.litros_cargados!=null?v.litros_cargados+' L':'-'}</td>
-        <td style={{padding:'8px 10px',maxWidth:200,fontSize:12}}>{v.motivo||'-'}{v._e==='Cancelado'&&v.motivo_cancelacion&&<div style={{color:'#A32D2D'}}>Cancelado: {v.motivo_cancelacion}</div>}</td>
+        <td style={{padding:'8px 10px',color:v.litros_cargados!=null&&Number(v.litros_cargados)>Number(v.litros_autorizados)?'#800000':'inherit'}}>{v.litros_cargados!=null?v.litros_cargados+' L':'-'}</td>
+        <td style={{padding:'8px 10px',maxWidth:200,fontSize:12}}>{v.motivo||'-'}{v._e==='Cancelado'&&v.motivo_cancelacion&&<div style={{color:'#800000'}}>Cancelado: {v.motivo_cancelacion}</div>}</td>
         <td style={{padding:'8px 10px',fontSize:12}}>{v.generado_por}</td>
         <td style={{padding:'8px 10px',fontSize:12,whiteSpace:'nowrap'}}>{fmtFechaHora(v.fecha_emision)}</td>
         <td style={{padding:'8px 10px',fontSize:12,whiteSpace:'nowrap'}}>{v._e==='Vigente'?`Quedan ${horasRestantes(v,ahora)}`:fmtFechaHora(v.vence)}</td>
         <td style={{padding:'8px 10px',fontSize:12}}>{v.ejecutado_por?`${v.ejecutado_por} · ${fmtFechaHora(v.fecha_ejecucion)}`:'-'}</td>
         <td style={{padding:'8px 10px',whiteSpace:'nowrap'}} className="no-print">{conAcciones&&<div style={{display:'flex',gap:6}}>
           {v._e==='Vigente'&&(mismo?<span style={{fontSize:11,color:'var(--text3)'}}>Lo ejecuta otra persona</span>:<Btn small onClick={()=>onEjecutar(v.id)}>Cargar diesel</Btn>)}
-          {v._e==='Vigente'&&(esAdmin||mismo)&&<Btn small outline color="#A32D2D" onClick={()=>{setCancelV(v);setMotivoC('')}}>Cancelar</Btn>}
-          <Btn small outline color="#3E6C99" onClick={()=>setPrintV(v.id)}></Btn></div>}</td>
+          {v._e==='Vigente'&&(esAdmin||mismo)&&<Btn small outline color="#800000" onClick={()=>{setCancelV(v);setMotivoC('')}}>Cancelar</Btn>}
+          <Btn small outline color="#000080" onClick={()=>setPrintV(v.id)}></Btn></div>}</td>
       </tr>})}</tbody></table></div>
 
   const valeImp=printV?conEstado.find(v=>v.id===printV):null
@@ -3195,23 +3197,23 @@ function Vales({vales,setVales,tractores,diesel,presupuestos,rol,nombre,loading,
     </div>
     {!tablasOk&&<AvisoMigracion/>}
     <div style={{display:'flex',gap:2,borderBottom:'0.5px solid var(--border)',marginBottom:14}} className="no-print">{tabBtn('lista',`Vales (${vigentesN} vigentes)`)}{tabBtn('reporte','Reporte de vales efectivos')}</div>
-    <div style={{background:'#E6EDF4',color:'#27496D',borderRadius:3,padding:'8px 12px',fontSize:12,marginBottom:14}} className="no-print">
+    <div style={{background:'#A6CAF0',color:'#000060',borderRadius:0,padding:'8px 12px',fontSize:12,marginBottom:14}} className="no-print">
       Cada vale tiene folio y vigencia de {VIGENCIA_VALE_HRS} horas. Una persona lo genera y <strong>otra distinta</strong> lo ejecuta al registrar la carga en Diesel. {rol==='consulta'?'Consulta: puede cargar diésel únicamente con un vale vigente.':''}</div>
     {filtros}
     {loading?<Spinner/>:tab==='lista'?(lista.length===0?<EmptyState msg="Sin vales registrados."/>:tabla(lista,true)):<div>
       <div style={{display:'flex',gap:10,marginBottom:12}} className="no-print">
-        <button onClick={()=>window.print()} style={{padding:'7px 14px',borderRadius:3,background:'#3E6C99',color:'#fff',border:'none',fontSize:12,cursor:'pointer'}}>Imprimir / PDF</button>
-        <button onClick={exportCSV} style={{padding:'7px 14px',borderRadius:3,background:'#2F7D4B',color:'#fff',border:'none',fontSize:12,cursor:'pointer'}}>Exportar Excel (CSV)</button></div>
+        <button onClick={()=>window.print()} style={{padding:'7px 14px',borderRadius:0,background:'#000080',color:'#fff',border:'none',fontSize:12,cursor:'pointer'}}>Imprimir / PDF</button>
+        <button onClick={exportCSV} style={{padding:'7px 14px',borderRadius:0,background:'#008000',color:'#fff',border:'none',fontSize:12,cursor:'pointer'}}>Exportar Excel (CSV)</button></div>
       <p style={{fontSize:13,fontWeight:600,margin:'0 0 10px'}}>Reporte de vales efectivos · {desde} al {hasta}</p>
       <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:16}}>
-        <Stat label="Emitidos" value={rep.length} sub={`${vig.length} aún vigentes`} color="#3E6C99"/>
+        <Stat label="Emitidos" value={rep.length} sub={`${vig.length} aún vigentes`} color="#000080"/>
         <Stat label="Efectivos (ejecutados)" value={ejec.length} sub={`${litCar.toLocaleString()} L cargados`}/>
-        <Stat label="Vencidos sin usar" value={venc.length} color="#BA7517"/>
-        <Stat label="Cancelados" value={canc.length} color="#A32D2D"/>
-        <Stat label="% de efectividad" value={fmtPct(efect)} sub="ejecutados ÷ (ejecutados + vencidos + cancelados)" color="#4A4A8A"/>
-        <Stat label="Tiempo a ejecución" value={fmtHrs(tProm)} sub="promedio desde la emisión" color="#C2491F"/>
+        <Stat label="Vencidos sin usar" value={venc.length} color="#808000"/>
+        <Stat label="Cancelados" value={canc.length} color="#800000"/>
+        <Stat label="% de efectividad" value={fmtPct(efect)} sub="ejecutados ÷ (ejecutados + vencidos + cancelados)" color="#800080"/>
+        <Stat label="Tiempo a ejecución" value={fmtHrs(tProm)} sub="promedio desde la emisión" color="#C00000"/>
       </div>
-      {ejec.length>0&&<p style={{fontSize:12,color:'var(--text2)',margin:'0 0 12px'}}>Litros autorizados en vales ejecutados: <strong>{litAut.toLocaleString()} L</strong> · cargados: <strong>{litCar.toLocaleString()} L</strong> · diferencia: <strong style={{color:litCar>litAut?'#A32D2D':'inherit'}}>{(litCar-litAut).toLocaleString()} L</strong></p>}
+      {ejec.length>0&&<p style={{fontSize:12,color:'var(--text2)',margin:'0 0 12px'}}>Litros autorizados en vales ejecutados: <strong>{litAut.toLocaleString()} L</strong> · cargados: <strong>{litCar.toLocaleString()} L</strong> · diferencia: <strong style={{color:litCar>litAut?'#800000':'inherit'}}>{(litCar-litAut).toLocaleString()} L</strong></p>}
       {rep.length===0?<EmptyState msg="Sin vales en el periodo."/>:tabla(rep,false)}
     </div>}
 
@@ -3220,19 +3222,19 @@ function Vales({vales,setVales,tractores,diesel,presupuestos,rol,nombre,loading,
       <Field label="Tractor *"><select value={form.tractor_id} onChange={e=>setForm(f=>({...f,tractor_id:e.target.value}))}><option value="">Seleccionar...</option>{tractores.map(t=><option key={t.id} value={t.id}>{t.id} · {t.campo}</option>)}</select></Field>
       <Field label="Litros autorizados *"><input type="number" min="1" value={form.litros} onChange={e=>setForm(f=>({...f,litros:e.target.value}))}/></Field>
       <Field label="Motivo / actividad *"><input type="text" placeholder="Ej. Rastra en MJ4, jornada nocturna" value={form.motivo} onChange={e=>setForm(f=>({...f,motivo:e.target.value}))}/></Field>
-      {alertaPres&&<div style={{background:'#FAEEDA',border:'1px solid #E5C17A',borderRadius:3,padding:'10px 12px',marginBottom:12,fontSize:13,color:'#854F0B'}}>{alertaPres}</div>}
+      {alertaPres&&<div style={{background:'#FFFBD0',border:'1px solid #E5C17A',borderRadius:0,padding:'10px 12px',marginBottom:12,fontSize:13,color:'#854F0B'}}>{alertaPres}</div>}
       <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><Btn outline color="#888" onClick={()=>setShowNuevo(false)}>Cancelar</Btn><Btn onClick={generar} disabled={saving}>{saving?'Generando...':'Generar vale'}</Btn></div>
     </Modal>}
     {cancelV&&<Modal title={`Cancelar ${folioVale(cancelV.id)}`} onClose={()=>setCancelV(null)}>
       <Field label="Motivo de la cancelación *"><input type="text" value={motivoC} onChange={e=>setMotivoC(e.target.value)} autoFocus/></Field>
-      <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><Btn outline color="#888" onClick={()=>setCancelV(null)}>Volver</Btn><Btn color="#A32D2D" onClick={cancelar}>Cancelar vale</Btn></div>
+      <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><Btn outline color="#888" onClick={()=>setCancelV(null)}>Volver</Btn><Btn color="#800000" onClick={cancelar}>Cancelar vale</Btn></div>
     </Modal>}
     {valeImp&&<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:2000,overflowY:'auto',padding:'24px 12px'}}>
-      <div style={{maxWidth:560,margin:'0 auto',background:'#fff',borderRadius:3,padding:'36px 40px',color:'#1a1a18'}}>
+      <div style={{maxWidth:560,margin:'0 auto',background:'#fff',borderRadius:0,padding:'36px 40px',color:'#1a1a18'}}>
         <div className="no-print" style={{display:'flex',justifyContent:'flex-end',gap:8,marginBottom:18}}>
-          <button onClick={()=>window.print()} style={{padding:'8px 18px',borderRadius:3,background:'#3E6C99',color:'#fff',border:'none',cursor:'pointer',fontSize:13,fontWeight:500}}>Imprimir / Guardar PDF</button>
-          <button onClick={()=>setPrintV(null)} style={{padding:'8px 18px',borderRadius:3,background:'none',border:'0.5px solid #ccc',cursor:'pointer',fontSize:13}}>Cerrar</button></div>
-        <div style={{textAlign:'center',borderBottom:'2px solid #2F7D4B',paddingBottom:14,marginBottom:18}}>
+          <button onClick={()=>window.print()} style={{padding:'8px 18px',borderRadius:0,background:'#000080',color:'#fff',border:'none',cursor:'pointer',fontSize:13,fontWeight:500}}>Imprimir / Guardar PDF</button>
+          <button onClick={()=>setPrintV(null)} style={{padding:'8px 18px',borderRadius:0,background:'none',border:'0.5px solid #ccc',cursor:'pointer',fontSize:13}}>Cerrar</button></div>
+        <div style={{textAlign:'center',borderBottom:'2px solid #008000',paddingBottom:14,marginBottom:18}}>
           <p style={{fontSize:13,color:'#5F5E5A',margin:'0 0 4px'}}>Grupo Molina · Flotilla Jalisco</p>
           <h1 style={{fontSize:22,margin:'0 0 6px'}}>Vale de carga de combustible</h1>
           <p style={{fontSize:30,fontWeight:700,margin:0,letterSpacing:'.04em'}}>{folioVale(valeImp.id)}</p></div>
@@ -3345,34 +3347,37 @@ export default function App(){
 
   if(dbError)return(
     <div style={{padding:40,maxWidth:600,margin:'0 auto'}}>
-      <div style={{background:'#FCEBEB',border:'1px solid #F09595',borderRadius:4,padding:20}}>
-        <h3 style={{color:'#A32D2D',margin:'0 0 8px'}}>⚠️ Error de base de datos</h3>
-        <p style={{color:'#791F1F',margin:'0 0 12px',fontSize:14}}>{dbError}</p>
-        <button onClick={()=>{setDbError(null);loadAll()}} style={{padding:'8px 18px',borderRadius:3,background:'#A32D2D',color:'#fff',border:'none',cursor:'pointer',fontSize:13}}>Reintentar</button>
+      <div style={{background:'#FFC8C8',border:'1px solid #800000',borderRadius:0,padding:20}}>
+        <h3 style={{color:'#800000',margin:'0 0 8px'}}>⚠️ Error de base de datos</h3>
+        <p style={{color:'#800000',margin:'0 0 12px',fontSize:14}}>{dbError}</p>
+        <button onClick={()=>{setDbError(null);loadAll()}} style={{padding:'8px 18px',borderRadius:0,background:'#800000',color:'#fff',border:'none',cursor:'pointer',fontSize:13}}>Reintentar</button>
       </div>
     </div>
   )
 
+  const tituloPag=(NAV.find(n=>n.id===page)||{}).label||''
   return(
-    <div style={{minHeight:'100vh'}}>
-      <div className="no-print" style={{background:'#14202B',borderBottom:'3px solid #E0A526',position:'sticky',top:0,zIndex:100}}>
-        <div style={{maxWidth:1200,margin:'0 auto',padding:'0 20px',display:'flex',alignItems:'center',gap:0}}>
-          <div style={{padding:'10px 22px 10px 0',marginRight:14,borderRight:'1px solid rgba(255,255,255,.14)',display:'flex',alignItems:'center',gap:12}}>
-            <Marca size={32}/>
-            <div><p style={{margin:0,fontSize:18,fontWeight:700,color:'#fff',textTransform:'uppercase',letterSpacing:'.05em',lineHeight:1.1,fontFamily:'var(--font-titulo)'}}>FlotillaJAL</p>
-            <p style={{margin:0,fontSize:10,color:'#9AA8B6',letterSpacing:'.04em',whiteSpace:'nowrap'}}>Grupo Molina · Tractores Jalisco</p></div>
-          </div>
-          <nav style={{display:'flex',overflowX:'auto'}}>
-            {NAV.filter(n=>navPermitido.includes(n.id)).map(n=><button key={n.id} onClick={()=>setPage(n.id)} style={{background:page===n.id?'rgba(255,255,255,.09)':'none',border:'none',cursor:'pointer',padding:'17px 13px 14px',fontSize:13,whiteSpace:'nowrap',borderBottom:page===n.id?'3px solid #E0A526':'3px solid transparent',marginBottom:-3,color:page===n.id?'#fff':'#9AA8B6',fontWeight:page===n.id?600:500,letterSpacing:'.01em'}}>{n.label}</button>)}
+    <div style={{minHeight:'100vh',background:'#008080',padding:'14px 14px 24px'}}>
+    <div style={{...RAISED,padding:3,maxWidth:1280,margin:'0 auto',boxShadow:'inset -1px -1px #808080, inset 1px 1px #DFDFDF, 5px 5px 0 rgba(0,0,0,.4)'}}>
+      <div className="no-print" style={{position:'sticky',top:0,zIndex:100,background:'#C0C0C0'}}>
+        <div style={{display:'flex',alignItems:'center',gap:6,background:'#000080',color:'#fff',padding:'3px 4px',fontSize:13,fontWeight:700}}>
+          <span style={{...RAISED,color:'#000',width:20,height:18,display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:400}}>-</span>
+          <span style={{flex:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>FlotillaJAL - [{tituloPag}] · Grupo Molina · Tractores Jalisco</span>
+          <span style={{...RAISED,color:'#000',width:20,height:18,display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:9,fontWeight:400}}>▼</span>
+          <span style={{...RAISED,color:'#000',width:20,height:18,display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:9,fontWeight:400}}>▲</span>
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:0,padding:'2px 2px',borderBottom:'1px solid #808080',boxShadow:'0 1px 0 #fff'}}>
+          <nav style={{display:'flex',overflowX:'auto',flex:1}}>
+            {NAV.filter(n=>navPermitido.includes(n.id)).map(n=><button key={n.id} onClick={()=>setPage(n.id)} style={{background:page===n.id?'#000080':'transparent',border:'none',boxShadow:'none',cursor:'pointer',padding:'4px 10px',fontSize:12,whiteSpace:'nowrap',color:page===n.id?'#fff':'#000',fontWeight:400}}>{n.label}</button>)}
           </nav>
-          <div style={{marginLeft:'auto',paddingLeft:16,display:'flex',gap:8,alignItems:'center'}}>
-            <span style={{fontSize:11,whiteSpace:'nowrap',flexShrink:0,color:'#fff',background:'rgba(255,255,255,.08)',padding:'4px 10px',borderRadius:3,fontWeight:500,border:'1px solid rgba(255,255,255,.18)'}}><span style={{color:'#E0A526'}}>■</span> {ROLES[rol]?.label} · {nombre}</span>
-            <button onClick={loadAll} style={{background:'none',border:'1px solid rgba(255,255,255,.22)',borderRadius:3,padding:'6px 10px',fontSize:12,cursor:'pointer',color:'#D5DCE3'}}>↻</button>
-            <button onClick={handleLogout} style={{background:'none',border:'1px solid rgba(255,255,255,.22)',borderRadius:3,padding:'6px 12px',fontSize:12,cursor:'pointer',color:'#D5DCE3',fontWeight:500}}>Salir</button>
+          <div style={{paddingLeft:10,display:'flex',gap:6,alignItems:'center'}}>
+            <span style={{...SUNKEN,fontSize:11,whiteSpace:'nowrap',flexShrink:0,color:'#000',background:'#C0C0C0',padding:'2px 8px',borderWidth:1}}>{ROLES[rol]?.label}: {nombre}</span>
+            <Btn small onClick={loadAll}>Actualizar</Btn>
+            <Btn small onClick={handleLogout}>Salir</Btn>
           </div>
         </div>
       </div>
-      <div style={{maxWidth:1200,margin:'0 auto',padding:'24px 20px'}}>
+      <div style={{padding:'18px 16px 20px',background:'#C0C0C0'}}>
         {page==='dashboard'      && <Dashboard diesel={diesel} tractores={tractores} mtto={mtto} ordenes={ordenes} presupuestos={presupuestos}/>}
         {page==='diesel'         && <Diesel diesel={diesel} setDiesel={setDiesel} tractores={tractores} presupuestos={presupuestos} qrTractorId={qrTractorId} loading={loading} puedeEditar={puedeEditar&&rol!=='programador'} soloVale={rol==='consulta'} vales={vales} setVales={setVales} nombre={nombre} valeSel={valeSel} setValeSel={setValeSel} ordenes={ordenes}/>}
         {page==='vales'          && <Vales vales={vales} setVales={setVales} tractores={tractores} diesel={diesel} presupuestos={presupuestos} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} onEjecutar={id=>{setValeSel(id);setPage('diesel')}}/>}
@@ -3386,6 +3391,7 @@ export default function App(){
         {page==='flotilla'       && <Flotilla tractores={tractores} setTractores={setTractores} diesel={diesel} mtto={mtto} autorizaciones={autorizaciones} loading={loading} puedeEditar={puedeEditar}/>}
         {page==='qrcodes'        && <QRCodes tractores={tractores}/>}
       </div>
+    </div>
     </div>
   )
 }
