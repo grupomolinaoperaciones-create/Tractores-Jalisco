@@ -1,12 +1,12 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --green: #1D9E75;
-  --green-dark: #0F6E56;
-  --green-light: #E1F5EE;
-  --blue: #378ADD;
-  --blue-light: #E6F1FB;
-  --blue-dark: #185FA5;
+  --green: #2F7D4B;
+  --green-dark: #1E5A36;
+  --green-light: #E4EFE7;
+  --blue: #3E6C99;
+  --blue-light: #E6EDF4;
+  --blue-dark: #27496D;
   --purple: #534AB7;
   --purple-light: #EEEDFE;
   --coral: #D85A30;
@@ -18,19 +18,21 @@
   --gray: #5F5E5A;
   --gray-light: #F1EFE8;
   --bg: #ffffff;
-  --bg2: #F8F8F6;
-  --bg3: #F1EFE8;
-  --border: rgba(0,0,0,0.1);
-  --border2: rgba(0,0,0,0.18);
-  --text: #1a1a18;
-  --text2: #5F5E5A;
-  --text3: #888780;
-  --radius: 8px;
-  --radius-lg: 12px;
+  --bg2: #EDF0F3;
+  --bg3: #E3E8ED;
+  --border: #D3DAE1;
+  --border2: #B7C1CC;
+  --text: #14202B;
+  --text2: #4E5D6C;
+  --text3: #7B8896;
+  --radius: 3px;
+  --radius-lg: 4px;
+  --font-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   background: var(--bg2);
   color: var(--text);
   font-size: 14px;
@@ -44,7 +46,7 @@ input[type="text"], input[type="number"], input[type="date"],
 select, textarea {
   width: 100%;
   padding: 8px 10px;
-  border: 0.5px solid var(--border2);
+  border: 1px solid var(--border2);
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--text);
@@ -53,8 +55,8 @@ select, textarea {
   transition: border-color 0.15s;
 }
 input:focus, select:focus, textarea:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(29,158,117,0.1);
+  border-color: #14202B;
+  box-shadow: 0 0 0 2px rgba(224,165,38,0.45);
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -68,3 +70,7 @@ input:focus, select:focus, textarea:focus {
 
 .print-only{display:none}
 @media print{.print-only{display:block!important}}
+
+th { text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px !important; }
+h1, h2, h3 { font-family: var(--font-titulo); }
+::selection { background: #E0A526; color: #14202B; }
