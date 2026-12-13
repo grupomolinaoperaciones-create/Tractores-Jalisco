@@ -125,7 +125,7 @@ function Card({title,children}){
 }
 function Modal({title,onClose,children,wide}){
   return <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000,padding:16}}>
-    <div style={{background:'var(--bg)',borderRadius:14,padding:'20px 24px',width:'100%',maxWidth:wide?680:560,maxHeight:'90vh',overflowY:'auto',boxShadow:'0 8px 32px rgba(0,0,0,0.18)'}}>
+    <div style={{background:'var(--bg)',borderRadius:14,padding:'20px 24px',width:'100%',maxWidth:wide==='xl'?1040:wide?680:560,maxHeight:'90vh',overflowY:'auto',boxShadow:'0 8px 32px rgba(0,0,0,0.18)'}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}}>
         <h3 style={{margin:0,fontSize:16,fontWeight:600}}>{title}</h3>
         <button onClick={onClose} style={{background:'none',border:'none',fontSize:22,color:'var(--text2)',lineHeight:1,padding:'0 4px'}}>×</button>
@@ -1950,8 +1950,163 @@ function QRCodes({tractores}){
 }
 
 /* ── Flotilla ── */
-function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,puedeEditar=true}){
+/* ── Importar horómetros desde el Excel de control de diesel (hoja DIESEL) ── */
+function limpiarHorometros(lecturas){
+  // lecturas: [{f:'YYYY-MM-DD',i:orden,h:número}] de UN tractor. Busca la cadena más larga de lecturas coherentes
+  // (que no bajen y no suban más de 24 h por día) y descarta los errores de captura.
+  const L=[...lecturas].sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:a.i-b.i)
+  const dias=(a,b)=>Math.max(1,Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5))
+  const n=L.length,best=Array(n).fill(1),prev=Array(n).fill(-1)
+  for(let j=0;j<n;j++)for(let i=0;i<j;i++){
+    const d=L[j].h-L[i].h
+    if(d>=-0.5&&d<=24*dias(L[i].f,L[j].f)+30&&best[i]+1>best[j]){best[j]=best[i]+1;prev[j]=i}
+  }
+  const m=Math.max(...best);let j=-1
+  for(let k=0;k<n;k++)if(best[k]===m&&(j<0||L[k].f>=L[j].f))j=k
+  const cad=new Set();for(let k=j;k!==-1;k=prev[k])cad.add(k)
+  const ult=L[n-1],prop=L[j],okUlt=cad.has(n-1)
+  let sug=null
+  if(!okUlt){
+    const lim=24*dias(prop.f,ult.f)+30
+    sug=[ult.h*10,ult.h/10,ult.h/100,ult.h*100].find(c=>c>=prop.h-0.5&&c<=prop.h+lim)??null
+    if(sug!=null)sug=Math.round(sug*10)/10
+  }
+  return {valor:prop.h,fecha:prop.f,leidoUlt:ult.h,fechaUlt:ult.f,okUlt,sug,total:n,usadas:cad.size}
+}
+async function leerHorometrosExcel(file){
+  const XLSX=await import('xlsx')
+  const buf=await file.arrayBuffer()
+  const nombres=XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames
+  const hoja=nombres.find(s=>s.trim().toLowerCase()==='diesel')
+  if(!hoja)throw new Error('No encontré la hoja "DIESEL" en el archivo. Hojas: '+nombres.slice(0,8).join(', '))
+  const wb=XLSX.read(buf,{type:'array',cellDates:true,sheets:hoja})
+  const filas=XLSX.utils.sheet_to_json(wb.Sheets[hoja],{header:1,raw:true,defval:null})
+  const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()
+  const hi=filas.findIndex((r,i)=>i<30&&r.some(c=>norm(c).startsWith('horometro'))&&r.some(c=>/n.?\s*econ/.test(norm(c))))
+  if(hi<0)throw new Error('No encontré los encabezados "N° ECON" y "Horometro" en la hoja DIESEL')
+  const H=filas[hi]
+  const cH=H.findIndex(c=>norm(c).startsWith('horometro')),cE=H.findIndex(c=>/n.?\s*econ/.test(norm(c))),cQ=H.findIndex(c=>norm(c).startsWith('equipo'))
+  const cF=H.findIndex(c=>/^fecha/.test(norm(c)))>=0?H.findIndex(c=>/^fecha/.test(norm(c))):1
+  const porTractor={};let leidas=0
+  for(let k=hi+1;k<filas.length;k++){
+    const r=filas[k]
+    if(cQ>=0&&norm(r[cQ]).trim()!=='tractor')continue
+    const num=parseInt(String(r[cE]??'').replace(/\D/g,''),10),h=Number(r[cH])
+    let fv=r[cF];if(fv instanceof Date)fv=new Date(fv.getTime()+12*36e5);else if(typeof fv==='number')fv=new Date(Math.round((fv-25569)*864e5)+12*36e5);else continue
+    if(!(num>0)||!(h>0)||isNaN(fv))continue
+    const f=fv.getFullYear()+'-'+String(fv.getMonth()+1).padStart(2,'0')+'-'+String(fv.getDate()).padStart(2,'0')
+    ;(porTractor[num]=porTractor[num]||[]).push({f,i:k,h});leidas++
+  }
+  return {leidas,tractores:Object.entries(porTractor).map(([n,l])=>({num:+n,...limpiarHorometros(l)})).sort((a,b)=>a.num-b.num)}
+}
+function ImportarHorometros({tractores,setTractores,diesel,ordenes,onClose}){
+  const [cargando,setCargando]=useState(false)
+  const [err,setErr]=useState('')
+  const [arch,setArch]=useState('')
+  const [filas,setFilas]=useState(null)   // [{num,...limpieza,t,sis,val,sel,estado}]
+  const [saving,setSaving]=useState(false)
+  const hoy=isoDate(new Date())
+  const sisHoras=useMemo(()=>{const m={};calcServicios(tractores,diesel,ordenes).forEach(x=>{m[x.t.id]=x.horas});return m},[tractores,diesel,ordenes])
+  const leer=async f=>{
+    if(!f)return
+    setErr('');setCargando(true);setArch(f.name);setFilas(null)
+    try{
+      const {leidas,tractores:lista}=await leerHorometrosExcel(f)
+      if(!lista.length)throw new Error('No encontré lecturas de horómetro de tractores en la hoja DIESEL')
+      setFilas(lista.map(x=>{
+        const t=tractores.find(y=>parseInt(String(y.id).replace(/\D/g,''),10)===x.num)
+        const val=x.okUlt?x.valor:(x.sug??x.valor)
+        const fecha=x.okUlt?x.fecha:(x.sug!=null?x.fechaUlt:x.fecha)
+        const viejo=(new Date(hoy+'T12:00:00')-new Date(fecha+'T12:00:00'))/864e5>14
+        const sis=t?sisHoras[t.id]??0:0
+        let estado='ok'
+        if(!t)estado='noexiste'
+        else if(!x.okUlt&&x.sug!=null)estado='corr'
+        else if(!x.okUlt)estado='dif'
+        else if(val<sis)estado='menor'
+        else if(viejo)estado='viejo'
+        return {...x,t,val,fecha,sis,estado,sel:estado==='ok'&&val>sis&&val!==Number(t?.horometro)}
+      }))
+    }catch(e){setErr(e.message||String(e))}
+    setCargando(false)
+  }
+  const edita=(num,v)=>setFilas(fs=>fs.map(f=>f.num===num?{...f,val:v===''?'':Number(v),sel:v===''?false:f.sel}:f))
+  const marca=(num,s)=>setFilas(fs=>fs.map(f=>f.num===num?{...f,sel:s}:f))
+  const elegidas=(filas||[]).filter(f=>f.sel&&f.t&&f.val!==''&&f.val>0)
+  const efecto=useMemo(()=>{
+    if(!filas)return null
+    const nuevos=tractores.map(t=>{const f=elegidas.find(e=>e.t?.id===t.id);return f?{...t,horometro:f.val}:t})
+    const cnt=l=>({v:l.filter(x=>x.estado==='Vencido').length,p:l.filter(x=>x.estado==='Próximo').length})
+    return {antes:cnt(calcServicios(tractores,diesel,ordenes)),desp:cnt(calcServicios(nuevos,diesel,ordenes))}
+  },[filas,tractores,diesel,ordenes])
+  const guardar=async()=>{
+    if(!elegidas.length)return
+    if(!window.confirm(`Se actualizará el horómetro de ${elegidas.length} tractor${elegidas.length===1?'':'es'}. ¿Continuar?`))return
+    setSaving(true)
+    const fallas=[]
+    for(const f of elegidas){
+      const {error}=await supabase.from('tractores').update({horometro:f.val}).eq('id',f.t.id)
+      if(error)fallas.push(f.t.id+': '+error.message)
+      else setTractores(ts=>ts.map(t=>t.id===f.t.id?{...t,horometro:f.val}:t))
+    }
+    setSaving(false)
+    if(fallas.length)alert('No se pudieron actualizar:\n'+fallas.join('\n'))
+    else{alert('Horómetros actualizados: '+elegidas.length);onClose()}
+  }
+  const E={ok:['success','Correcta'],corr:['warning','Posible error de captura'],dif:['danger','Revisar'],noexiste:['gray','No está en el sistema'],menor:['danger','Menor al del sistema'],viejo:['warning','Lectura antigua']}
+  const fD=f=>f.slice(8,10)+'/'+f.slice(5,7)
+  const resumen=filas?{ok:filas.filter(f=>f.estado==='ok').length,rev:filas.filter(f=>['corr','dif','menor','viejo'].includes(f.estado)).length,no:filas.filter(f=>f.estado==='noexiste').length}:null
+  return <Modal title="Importar horómetros desde el Excel de diesel" onClose={onClose} wide="xl">
+    <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 12px'}}>Sube el libro de control de combustible. Se lee la hoja <strong>DIESEL</strong>, se toma la última lectura válida de cada tractor y se descartan los errores de captura (números de más o de menos). Tú revisas antes de guardar.</p>
+    <div style={{display:'flex',gap:10,alignItems:'center',marginBottom:12,flexWrap:'wrap'}}>
+      <label style={{background:'#534AB7',color:'#fff',borderRadius:8,padding:'8px 18px',fontSize:13,fontWeight:500,cursor:'pointer'}}>
+        {cargando?'Leyendo archivo...':filas?'Cambiar archivo':'Elegir archivo Excel'}
+        <input type="file" accept=".xlsx,.xlsm" style={{display:'none'}} onChange={e=>{leer(e.target.files?.[0]);e.target.value=''}}/>
+      </label>
+      {arch&&<span style={{fontSize:12,color:'var(--text2)'}}>{arch}</span>}
+    </div>
+    {err&&<div style={{background:'#FCEBEB',color:'#A32D2D',borderRadius:8,padding:'8px 12px',fontSize:12,marginBottom:12}}>{err}</div>}
+    {filas&&<>
+      <div style={{display:'flex',gap:10,marginBottom:12,flexWrap:'wrap'}}>
+        <Stat label="Tractores en el archivo" value={filas.length} color="#534AB7"/>
+        <Stat label="Lecturas correctas" value={resumen.ok} color="#1D9E75"/>
+        <Stat label="Por revisar" value={resumen.rev} color="#BA7517"/>
+        <Stat label="Servicio 400 h (vencidos · próximos)" value={`${efecto.antes.v} · ${efecto.antes.p}  →  ${efecto.desp.v} · ${efecto.desp.p}`} sub="antes → con los horómetros marcados" color="#185FA5"/>
+      </div>
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:10,maxHeight:'46vh',overflowY:'auto'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
+          <thead style={{position:'sticky',top:0,background:'var(--bg2)',zIndex:1}}><tr style={{textAlign:'left',color:'var(--text2)'}}>
+            {['','Tractor','Campo','En el sistema','Horómetro del Excel','Fecha','Cambio','Estado'].map((h,i)=><th key={i} style={{padding:'7px 10px',fontWeight:500,whiteSpace:'nowrap'}}>{h}</th>)}
+          </tr></thead>
+          <tbody>{filas.map(f=>{
+            const dlt=f.t&&f.val!==''?Math.round((f.val-f.sis)*10)/10:null
+            const dudoso=f.estado!=='ok'&&f.estado!=='noexiste'
+            return <tr key={f.num} style={{borderTop:'0.5px solid var(--border)',background:dudoso?'#FFFBF2':'transparent',opacity:f.estado==='noexiste'?0.55:1}}>
+              <td style={{padding:'6px 10px'}}><input type="checkbox" disabled={!f.t||f.val===''} checked={!!f.sel} onChange={e=>marca(f.num,e.target.checked)} style={{width:'auto'}}/></td>
+              <td style={{padding:'6px 10px',fontWeight:600}}>{f.t?f.t.id:'T-'+String(f.num).padStart(2,'0')}</td>
+              <td style={{padding:'6px 10px',color:'var(--text2)'}}>{f.t?.campo||'—'}</td>
+              <td style={{padding:'6px 10px'}}>{f.t?(f.sis>0?f.sis.toLocaleString():'—'):'—'}</td>
+              <td style={{padding:'6px 10px'}}><input type="number" step="0.1" value={f.val} disabled={!f.t} onChange={e=>edita(f.num,e.target.value)} style={{width:96,padding:'3px 6px',fontSize:12}}/>
+                {(f.estado==='corr'||f.estado==='dif')&&<div style={{fontSize:10,color:'#854F0B',marginTop:2}}>El Excel trae <strong>{f.leidoUlt.toLocaleString()}</strong> el {fD(f.fechaUlt)}{f.estado==='corr'?` · se propone ${f.sug.toLocaleString()}`:` · se propone la última lectura coherente (${fD(f.fecha)})`}</div>}
+                {f.estado==='viejo'&&<div style={{fontSize:10,color:'#854F0B',marginTop:2}}>Sin lecturas desde el {fD(f.fecha)}</div>}</td>
+              <td style={{padding:'6px 10px',whiteSpace:'nowrap',color:'var(--text2)'}}>{fD(f.fecha)}</td>
+              <td style={{padding:'6px 10px',whiteSpace:'nowrap',color:dlt!=null&&dlt<0?'#A32D2D':'var(--text)'}}>{dlt==null?'—':(dlt>0?'+':'')+dlt.toLocaleString()+' h'}</td>
+              <td style={{padding:'6px 10px'}}><Badge color={E[f.estado][0]}>{E[f.estado][1]}</Badge></td>
+            </tr>})}</tbody>
+        </table>
+      </div>
+      <p style={{fontSize:11,color:'var(--text3)',margin:'8px 0 0'}}>Las filas correctas vienen marcadas. Las que están por revisar no se marcan solas: corrige el número si hace falta y márcalas. Solo se actualiza el horómetro de cada tractor; no se borra ni se modifica ningún registro de diesel.</p>
+    </>}
+    <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16}}>
+      <Btn outline color="#888" onClick={onClose}>Cancelar</Btn>
+      <Btn color="#534AB7" disabled={!elegidas.length||saving} onClick={guardar}>{saving?'Guardando...':`Actualizar ${elegidas.length} horómetro${elegidas.length===1?'':'s'}`}</Btn>
+    </div>
+  </Modal>
+}
+
+function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,puedeEditar=true,ordenes=[]}){
   const [showForm,setShowForm]=useState(false)
+  const [importHoro,setImportHoro]=useState(false)
   const [saving,setSaving]=useState(false)
   const emptyTractor={id:'',campo:CAMPOS[0],operador:'',marca:'',modelo:'',año:'',horometro:'',activo:true}
   const [form,setForm]=useState(emptyTractor)
@@ -1986,7 +2141,7 @@ function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,pue
   return <div>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
       <h2 style={{fontSize:18,fontWeight:600,margin:0}}>Flotilla de tractores</h2>
-      {puedeEditar&&<Btn onClick={()=>setShowForm(true)} color="#534AB7">+ Agregar tractor</Btn>}
+      {puedeEditar&&<div style={{display:'flex',gap:8}}><Btn outline onClick={()=>setImportHoro(true)} color="#534AB7">Importar horómetros (Excel)</Btn><Btn onClick={()=>setShowForm(true)} color="#534AB7">+ Agregar tractor</Btn></div>}
     </div>
     {loading?<Spinner/>:<div style={{display:'flex',flexDirection:'column',gap:20}}>
       {CAMPOS.filter(c=>byCampo[c]?.length>0).map(campo=><div key={campo}>
@@ -2022,6 +2177,7 @@ function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,pue
       </div>)}
       {tractores.length===0&&<EmptyState msg="Sin tractores registrados. Agrega el primero."/>}
     </div>}
+    {importHoro&&<ImportarHorometros tractores={tractores} setTractores={setTractores} diesel={diesel} ordenes={ordenes} onClose={()=>setImportHoro(false)}/>}
     {showForm&&<Modal title="Agregar tractor" onClose={()=>setShowForm(false)}>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 12px'}}>
         <Field label="N° económico *"><input type="text" placeholder="T-07" value={form.id} onChange={e=>setForm(f=>({...f,id:e.target.value}))}/></Field>
@@ -3381,7 +3537,7 @@ export default function App(){
         {page==='mtto'           && <Mantenimientos mtto={mtto} setMtto={setMtto} tractores={tractores} loading={loading} puedeEditar={puedeEditar}/>}
         {page==='autorizaciones' && <Autorizaciones autorizaciones={autorizaciones} setAutorizaciones={setAutorizaciones} tractores={tractores} loading={loading} puedeEditar={puedeEditar}/>}
         {page==='analisis'       && <Analisis diesel={diesel} tractores={tractores} mtto={mtto}/>}
-        {page==='flotilla'       && <Flotilla tractores={tractores} setTractores={setTractores} diesel={diesel} mtto={mtto} autorizaciones={autorizaciones} loading={loading} puedeEditar={puedeEditar}/>}
+        {page==='flotilla'       && <Flotilla tractores={tractores} setTractores={setTractores} diesel={diesel} mtto={mtto} autorizaciones={autorizaciones} loading={loading} puedeEditar={puedeEditar} ordenes={ordenes}/>}
         {page==='qrcodes'        && <QRCodes tractores={tractores}/>}
       </div>
     </div>
