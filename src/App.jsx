@@ -66,6 +66,7 @@ const NUEVO_CAMPO = '__nuevo__'
 const ACTIVIDADES = ['Aplicación','Rastrillo','Fumigación','Batanga','Transporte','Mantenimiento','Remolque','Otro']
 const TIPOS_MTTO = ['Preventivo','Correctivo','Emergencia']
 const CAUSAS = ['Sin determinar','Desgaste normal','Mantenimiento deficiente o vencido','Mala operación','Defecto de fábrica o refacción','Condiciones de campo']
+let CAUSAS_EXTRA=[]   // causas escritas por el usuario que ya existen en OT / mantenimientos
 const SUBCAUSAS_OP = ['Falta de capacitación','Descuido del operador','Sobrecarga ordenada por el campo','Otro']
 const COLORS = ['#1D9E75','#378ADD','#D85A30','#BA7517','#534AB7','#D4537E','#639922','#E24B4A']
 const CAMPO_COLORS = {'MJ1-2':'#1D9E75',MJ3:'#378ADD',MJ4:'#D85A30',MJ5:'#534AB7',MJ6:'#BA7517',MJ8:'#D4537E','MJ Varios':'#639922',MJ9:'#0E7C86',MJ10:'#A0522D'}
@@ -105,6 +106,19 @@ async function uploadFotos(files){
 }
 
 /* ── UI Primitives ── */
+function CausaPicker({value,onChange,disabled,style}){
+  const lista=[...CAUSAS,...CAUSAS_EXTRA.filter(c=>!CAUSAS.includes(c))]
+  const [otra,setOtra]=useState(false)
+  const [txt,setTxt]=useState('')
+  const v=value||'Sin determinar'
+  const enLista=lista.includes(v)
+  return <span style={{display:'inline-flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
+    <select disabled={disabled} value={otra?'__otra':enLista?v:'__otra'} onChange={e=>{if(e.target.value==='__otra'){setOtra(true);setTxt(enLista?'':v);if(enLista)onChange('Sin determinar')}else{setOtra(false);onChange(e.target.value)}}} style={style}>
+      {lista.map(c=><option key={c} value={c}>{c}</option>)}<option value="__otra">➕ Otra (escribir)…</option>
+    </select>
+    {(otra||!enLista)&&<input type="text" disabled={disabled} autoFocus={otra} placeholder="Escribe la causa" value={otra?txt:v} onChange={e=>{setTxt(e.target.value);setOtra(true);onChange(e.target.value.trim()||'Sin determinar')}} style={{width:190}}/>}
+  </span>
+}
 function Badge({color='info',children}){
   const m={success:{bg:'#E1F5EE',c:'#0F6E56'},warning:{bg:'#FAEEDA',c:'#854F0B'},danger:{bg:'#FCEBEB',c:'#A32D2D'},info:{bg:'#E6F1FB',c:'#185FA5'},gray:{bg:'#F1EFE8',c:'#5F5E5A'},purple:{bg:'#EEEDFE',c:'#3C3489'}}
   const s=m[color]||m.info
@@ -1184,7 +1198,7 @@ function Mantenimientos({mtto,setMtto,tractores,loading,puedeEditar=true}){
       </div>
       {form.tipo!=='Preventivo'&&<div style={{background:'var(--bg2)',borderRadius:8,padding:'10px 12px',marginBottom:12}}>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 12px'}}>
-          <Field label="Causa de la falla"><select value={form.causa} onChange={e=>setForm(f=>({...f,causa:e.target.value}))}>{CAUSAS.map(c=><option key={c}>{c}</option>)}</select></Field>
+          <Field label="Causa de la falla"><CausaPicker value={form.causa} onChange={v=>setForm(f=>({...f,causa:v}))}/></Field>
           {form.causa==='Mala operación'&&<Field label="Motivo"><select value={form.causa_detalle} onChange={e=>setForm(f=>({...f,causa_detalle:e.target.value}))}><option value="">Seleccionar…</option>{SUBCAUSAS_OP.map(c=><option key={c}>{c}</option>)}</select></Field>}
         </div>
         <p style={{fontSize:11,color:'var(--text3)',margin:0}}>Un correctivo por mala operación sigue contando como correctivo; la causa solo permite analizarlo por separado.</p>
@@ -2168,7 +2182,7 @@ function EsperaRefacciones({ordenes,setOrdenes,mecanicos,tractores,rol,nombre,lo
         <Field label="No. de requisición"><input type="text" value={fN.requisicion_no} onChange={e=>setFN(f=>({...f,requisicion_no:e.target.value}))}/></Field>
         <Field label="No. de orden de compra"><input type="text" value={fN.oc_no} onChange={e=>setFN(f=>({...f,oc_no:e.target.value}))}/></Field>
       </div>
-      <Field label="Causa probable"><select value={fN.causa} onChange={e=>setFN(f=>({...f,causa:e.target.value}))}>{CAUSAS.map(c=><option key={c}>{c}</option>)}</select></Field>
+      <Field label="Causa probable"><CausaPicker value={fN.causa} onChange={v=>setFN(f=>({...f,causa:v}))}/></Field>
       <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><Btn outline color="#888" onClick={()=>setNuevo(null)}>Cancelar</Btn><Btn onClick={crear} disabled={saving}>{saving?'Guardando...':'Reportar paro'}</Btn></div>
     </Modal>}
 
@@ -2196,8 +2210,8 @@ const TABS_TALLER={
   consulta:[['prog','Programación'],['espera','En espera de refacciones'],['servicios','Servicios preventivos'],['cumpl','Cumplimiento de preventivos'],['avances','Avances diarios'],['mtbf','MTBF por tractor'],['paros','Tiempos de paro'],['desemp','Desempeño semanal']],
 }
 const PERM_TALLER={
-  admin:'Administrador: abre OT, asigna y reprograma trabajos, captura los avances diarios, inicia y termina trabajos y ve todos los reportes.',
-  programador:'Programador: abre OT, asigna y reprograma trabajos, administra mecánicos, inicia y termina trabajos y ve los reportes. Los avances diarios los captura el administrador.',
+  admin:'Administrador: abre OT, asigna y reprograma trabajos, captura los avances diarios, los horómetros de servicios, inicia y termina trabajos y ve todos los reportes.',
+  programador:'Programador: abre OT, asigna y reprograma trabajos, administra mecánicos, captura avances diarios y horómetros de servicios, inicia y termina trabajos y ve los reportes.',
   consulta:'Consulta: solo lectura de programación, avances, MTBF y desempeño.',
 }
 /* ── Paro y refacciones: tiempos por segmento ── */
@@ -2269,7 +2283,7 @@ function PanelParo({o,puedeProg,esAdmin,nombre,guardar}){
     {o.tipo==='Correctivo'&&<div style={{marginTop:12}}>
       <h4 style={{fontSize:13,margin:'0 0 8px'}}>🔎 Causa de la falla</h4>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-        <select disabled={!edita} value={c.causa} onChange={e=>setC(x=>({...x,causa:e.target.value}))} style={{width:'auto'}}>{CAUSAS.map(x=><option key={x}>{x}</option>)}</select>
+        <CausaPicker disabled={!edita} value={c.causa} onChange={v=>setC(x=>({...x,causa:v}))} style={{width:'auto'}}/>
         {c.causa==='Mala operación'&&<select disabled={!edita} value={c.causa_detalle} onChange={e=>setC(x=>({...x,causa_detalle:e.target.value}))} style={{width:'auto'}}><option value="">Motivo…</option>{SUBCAUSAS_OP.map(x=><option key={x}>{x}</option>)}</select>}
         {edita&&<Btn small outline color="#1D9E75" onClick={()=>{if(c.causa==='Mala operación'&&!c.causa_detalle){alert('Indica el motivo de la mala operación');return}guardar(causaPatch())}}>Guardar causa</Btn>}
       </div>
@@ -2344,11 +2358,22 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
       for(const mid of eq){
         let rest=total/eq.length
         const d=nextHab(new Date(o.fecha+'T12:00:00'))
-        let n=0, guard=0
+        let n=0, guard=0, lastDia=null
         while(rest>0.001&&guard++<60){
           const k=mid+'|'+isoDate(d), libre=JORNADA-(uso[k]||0)
-          if(libre>0.001){const h=Math.min(libre,rest);uso[k]=(uso[k]||0)+h;rest-=h;n++;(out[k]=out[k]||[]).push({o,h,n,ayuda:mid!==o.mecanico_id,eq:eq.length})}
+          if(libre>0.001){const h=Math.min(libre,rest);uso[k]=(uso[k]||0)+h;rest-=h;n++;lastDia=isoDate(d);(out[k]=out[k]||[]).push({o,h,n,ayuda:mid!==o.mecanico_id,eq:eq.length})}
           d.setDate(d.getDate()+1);nextHab(d)
+        }
+        // OT sin terminar: al acabar su día sigue ocupando al mecánico (y sus horas) cada día hábil hasta hoy
+        if(o.estado!=='Terminado'&&o.estado!=='No realizado'&&n>0&&lastDia){
+          const ult=(out[mid+'|'+lastDia]||[]).filter(x=>x.o===o).slice(-1)[0],hc=ult?ult.h:Math.min(JORNADA,total/eq.length)
+          const c=new Date(lastDia+'T12:00:00');c.setDate(c.getDate()+1);nextHab(c)
+          let g2=0
+          while(isoDate(c)<=hoy&&g2++<40){
+            const k=mid+'|'+isoDate(c),libre=JORNADA-(uso[k]||0)
+            if(libre>0.001){const h=Math.min(libre,hc);uso[k]=(uso[k]||0)+h;n++;(out[k]=out[k]||[]).push({o,h,n,ayuda:mid!==o.mecanico_id,eq:eq.length,cont:true})}
+            c.setDate(c.getDate()+1);nextHab(c)
+          }
         }
       }
     }
@@ -2436,7 +2461,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     setDetalleId(data[0].id)
   }
   const guardarAvance=async(otId,texto,limpiar)=>{
-    if(!esAdmin){alert('Solo el administrador puede agregar avances');return}
+    if(!puedeProg){alert('No tienes permiso para agregar avances');return}
     if(!otId||!texto.trim()){alert('Selecciona la OT y escribe el avance');return}
     const row={ot_id:Number(otId),fecha:hoy,autor:nombre,texto:texto.trim()}
     const {data,error}=await supabase.from('avances_ot').insert([row]).select()
@@ -2502,9 +2527,9 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
                 const f=isoDate(addDaysD(mon,i)), seg=reparto[m.id+'|'+f]||[], js=seg.map(x=>x.o)
                 return <td key={i} onClick={()=>{if(puedeProg&&js.length===0){setFForm({...FF0,mecanico_id:String(m.id),fecha:f,fecha_paro:aLocal(new Date().toISOString())});setNuevo({})}}}
                   style={{padding:5,verticalAlign:'top',minWidth:118,borderLeft:'0.5px solid var(--border)',background:f===hoy?'var(--bg2)':'transparent',cursor:puedeProg&&js.length===0?'pointer':'default'}}>
-                  {seg.map(({o,h,n,ayuda,eq})=><button key={o.id} onClick={e=>{e.stopPropagation();setDetalleId(o.id)}} style={{display:'block',width:'100%',textAlign:'left',background:o.estado==='En proceso'?'#FAEEDA':'var(--bg)',border:'0.5px solid var(--border)',borderLeft:`4px solid ${colorEstado(o.estado)}`,borderRadius:6,padding:'4px 7px',marginBottom:4,cursor:'pointer',fontSize:12,color:'var(--text)'}}>
+                  {seg.map(({o,h,n,ayuda,eq,cont})=><button key={o.id} onClick={e=>{e.stopPropagation();setDetalleId(o.id)}} style={{display:'block',width:'100%',textAlign:'left',background:o.estado==='En proceso'?'#FAEEDA':'var(--bg)',border:'0.5px solid var(--border)',borderLeft:`4px solid ${colorEstado(o.estado)}`,borderRadius:6,padding:'4px 7px',marginBottom:4,cursor:'pointer',fontSize:12,color:'var(--text)'}}>
                     <strong>{o.tractor_id}{o.tipo==='Correctivo'?' ⚠':''}</strong>
-                    <div style={{fontSize:10,color:'var(--text3)'}}>{folioOT(o.id)} · {fmtHrs(h)}{(n>1||Number(o.horas_estimadas)/eq>JORNADA)?` · día ${n}`:''}{eq>1?` · 👥${eq}${ayuda?' ayuda':''}`:''}</div>
+                    <div style={{fontSize:10,color:'var(--text3)'}}>{folioOT(o.id)} · {fmtHrs(h)}{cont?` · continúa (día ${n})`:(n>1||Number(o.horas_estimadas)/eq>JORNADA)?` · día ${n}`:''}{eq>1?` · 👥${eq}${ayuda?' ayuda':''}`:''}</div>
                     <div style={{fontSize:11,color:'var(--text2)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{o.descripcion}</div>
                   </button>)}
                 </td>
@@ -2552,8 +2577,8 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     const feed=[...avances].sort((a,b)=>(a.created_at||a.fecha)<(b.created_at||b.fecha)?1:-1).slice(0,40)
     const porDia={};feed.forEach(a=>{(porDia[a.fecha]=porDia[a.fecha]||[]).push(a)})
     return <div>
-      {esAdmin?<Card title="Registrar avance del día">
-        <p style={{fontSize:12,color:'var(--text3)',margin:'-6px 0 10px'}}>Solo el administrador captura avances. Quedan con fecha, autor y hora.</p>
+      {puedeProg?<Card title="Registrar avance del día">
+        <p style={{fontSize:12,color:'var(--text3)',margin:'-6px 0 10px'}}>El administrador y el programador capturan avances. Quedan con fecha, autor y hora.</p>
         <Field label="Orden de trabajo"><select value={avOT} onChange={e=>setAvOT(e.target.value)}>
           <option value="">Seleccionar OT...</option>
           {abiertas.map(o=><option key={o.id} value={o.id}>{folioOT(o.id)} · {o.tractor_id} · {o.descripcion} ({mecNombre(o.mecanico_id)})</option>)}</select></Field>
@@ -2638,6 +2663,16 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     if(ids.every(i=>Number((tractores.find(t=>t.id===i)||{}).intervalo_servicio_h||INTERVALO)===v))return
     for(const id of ids){const {error}=await supabase.from('tractores').update({intervalo_servicio_h:v}).eq('id',id);if(error){alert('Error: '+error.message);return}}
     setTractores(ts=>ts.map(t=>ids.includes(t.id)?{...t,intervalo_servicio_h:v}:t))
+  }
+  const capturarHoro=async(x,val,el)=>{
+    if(val===''||val==null)return
+    const v=Number(val);if(!(v>0)){alert('Captura un horómetro válido');return}
+    if(v<x.horas){alert(`El horómetro ${v} es MENOR al actual de ${x.t.id}: ${x.horas} h. Revisa que no esté mal capturado.`);return}
+    const ck=chequeoHoro(x.t.id,v,hoy,diesel,tractores)
+    if(ck&&!window.confirm(ck.msg+'\n\n¿Guardar de todos modos?'))return
+    const {error}=await supabase.from('tractores').update({horometro:v}).eq('id',x.t.id);if(error){alert('Error: '+error.message);return}
+    setTractores(ts=>ts.map(t=>t.id===x.t.id?{...t,horometro:v}:t))
+    if(el)el.value=''
   }
   const cambiarUltimo=async(id,val)=>{
     if(val==='')return
@@ -2769,14 +2804,14 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         <strong>Intervalo de servicio</strong><span style={{color:'var(--text2)'}}>Por tractor en la columna "Intervalo", o el mismo para todos:</span>
         <input type="number" min="50" step="10" placeholder="400" value={intTodos} onChange={e=>setIntTodos(e.target.value)} style={{width:80,padding:'5px 8px'}}/> h
         <Btn small outline color="#534AB7" onClick={()=>{if(intTodos&&confirm(`¿Cambiar el intervalo de TODOS los tractores a ${intTodos} h?`))cambiarIntervalo(tractores.map(t=>t.id),intTodos).then(()=>setIntTodos(''))}}>Aplicar a todos</Btn></div>}
-      <p style={{fontSize:12,color:'var(--text3)',margin:'0 0 8px'}}>Las horas salen del horómetro que se captura al cargar diesel. Si un tractor aún no tiene servicio registrado, captura aquí las horas de su último servicio (campo "Último servicio"); después se actualiza solo al terminar cada OT de servicio. La alerta se queda activa hasta que la OT del servicio se termina: entonces se reinicia el conteo con el horómetro de ese momento.</p>
+      <p style={{fontSize:12,color:'var(--text3)',margin:'0 0 8px'}}>Las horas salen del horómetro que se captura al cargar diesel; el administrador y el programador también pueden capturarlo aquí directamente (columna "Horómetro actual"). Si un tractor aún no tiene servicio registrado, captura aquí las horas de su último servicio (campo "Último servicio"); después se actualiza solo al terminar cada OT de servicio. La alerta se queda activa hasta que la OT del servicio se termina: entonces se reinicia el conteo con el horómetro de ese momento.</p>
       <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:12,background:'var(--bg)'}}>
         <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
           <thead><tr style={{borderBottom:'0.5px solid var(--border)'}}>{['Tractor','Campo','Horómetro actual','Último servicio','Intervalo','Horas desde el servicio','Faltan / pasadas','Estado','OT del servicio'].map(h=><th key={h} style={{padding:'9px 8px',textAlign:'left',color:'var(--text2)',fontWeight:500}}>{h}</th>)}</tr></thead>
           <tbody>{filas.map(x=>{const pct=Math.min(100,x.desde/x.intervalo*100),col=x.estado==='Vencido'?'#A32D2D':x.estado==='Próximo'?'#BA7517':'#1D9E75'
             return <tr key={x.t.id} style={{borderBottom:'0.5px solid var(--border)'}}>
               <td style={{padding:'7px 8px',fontWeight:600}}>{x.t.id}</td><td style={{padding:'7px 8px'}}>{x.t.campo}</td>
-              <td style={{padding:'7px 8px'}}>{x.horas.toLocaleString('es-MX')} h</td><td style={{padding:'7px 8px',whiteSpace:'nowrap'}}>{esAdmin&&!x.deOT?<><input type="number" min="0" step="1" defaultValue={x.t.ultimo_servicio_h??''} placeholder={String(x.ult)} key={x.t.id+'-u-'+(x.t.ultimo_servicio_h??'')} onBlur={e=>cambiarUltimo(x.t.id,e.target.value)} style={{width:80,padding:'3px 6px',fontSize:12}}/> h</>:<>{x.ult.toLocaleString('es-MX')} h</>}</td>
+              <td style={{padding:'7px 8px',whiteSpace:'nowrap'}}>{x.horas.toLocaleString('es-MX')} h{puedeProg&&<div style={{marginTop:3}}><input type="number" min="0" step="0.1" placeholder="Capturar h" onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>capturarHoro(x,e.target.value,e.target)} style={{width:104,padding:'3px 6px',fontSize:12}}/></div>}</td><td style={{padding:'7px 8px',whiteSpace:'nowrap'}}>{esAdmin&&!x.deOT?<><input type="number" min="0" step="1" defaultValue={x.t.ultimo_servicio_h??''} placeholder={String(x.ult)} key={x.t.id+'-u-'+(x.t.ultimo_servicio_h??'')} onBlur={e=>cambiarUltimo(x.t.id,e.target.value)} style={{width:80,padding:'3px 6px',fontSize:12}}/> h</>:<>{x.ult.toLocaleString('es-MX')} h</>}</td>
               <td style={{padding:'7px 8px'}}>{esAdmin?<input type="number" min="50" step="10" defaultValue={x.intervalo} key={x.t.id+'-'+x.intervalo} onBlur={e=>cambiarIntervalo([x.t.id],e.target.value)} style={{width:70,padding:'3px 6px',fontSize:12}}/>:x.intervalo} h</td>
               <td style={{padding:'7px 8px',minWidth:150}}><div style={{display:'flex',alignItems:'center',gap:6}}><div style={{flex:1,height:8,background:'var(--bg2)',borderRadius:4,overflow:'hidden'}}><div style={{width:pct+'%',height:'100%',background:col}}/></div><span style={{whiteSpace:'nowrap'}}>{x.desde} / {x.intervalo}</span></div></td>
               <td style={{padding:'7px 8px',fontWeight:600,color:col}}>{x.faltan>=0?`faltan ${x.faltan} h`:`pasado ${Math.abs(x.faltan)} h`}</td>
@@ -2983,7 +3018,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
         avances.filter(a=>a.ot_id===detalle.id).sort((a,b)=>(a.created_at||a.fecha)<(b.created_at||b.fecha)?-1:1).map(a=><div key={a.id} style={{border:'0.5px solid var(--border)',borderRadius:8,padding:'8px 10px',marginBottom:6,fontSize:13}}>
           <div style={{fontSize:11,color:'var(--text3)',marginBottom:2}}>{fmtFechaCorta(a.fecha)} · {a.autor}{a.created_at?' · '+fmtFechaHora(a.created_at):''}</div>{a.texto}</div>)}
       {puedeProg&&detalle.estado!=='Terminado'&&<div style={{marginTop:10}}>
-        <Field label="Agregar avance (solo administrador)"><textarea value={mTxt} onChange={e=>setMTxt(e.target.value)} style={{width:'100%',minHeight:60}}/></Field>
+        <Field label="Agregar avance"><textarea value={mTxt} onChange={e=>setMTxt(e.target.value)} style={{width:'100%',minHeight:60}}/></Field>
         <div style={{display:'flex',justifyContent:'flex-end'}}><Btn small outline color="#1D9E75" onClick={()=>guardarAvance(detalle.id,mTxt,()=>setMTxt(''))}>Guardar avance</Btn></div>
       </div>}
       <RefsOT key={'r'+detalle.id} o={detalle} edita={puedeProg&&detalle.estado!=='Terminado'} guardar={patch=>actualizarOT(detalle.id,patch)}/>
@@ -3272,6 +3307,7 @@ export default function App(){
   const [actividades,setActividades]=useState([])
   const [mecanicos,setMecanicos]=useState([])
   const [ordenes,setOrdenes]=useState([])
+  CAUSAS_EXTRA=[...new Set([...ordenes,...mtto].map(x=>(x.causa||'').trim()).filter(c=>c&&!CAUSAS.includes(c)))].sort()
   const [avancesOT,setAvancesOT]=useState([])
   const [vales,setVales]=useState([])
   const [valeSel,setValeSel]=useState(null)
