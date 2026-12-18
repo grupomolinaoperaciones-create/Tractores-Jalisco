@@ -10,7 +10,7 @@ const ROLES = {
 }
 const ROL_NAV = {
   admin:    ['dashboard','diesel','vales','taller','presupuesto','reporte','actividades','mtto','autorizaciones','analisis','flotilla','qrcodes'],
-  programador: ['reporte','diesel','taller','actividades','mtto','autorizaciones'],
+  programador: ['reporte','diesel','taller','actividades','mtto','autorizaciones','flotilla'],
   consulta: ['dashboard','diesel','reporte','vales','taller','analisis'],
 }
 
@@ -2382,7 +2382,7 @@ const TABS_TALLER={
 }
 const PERM_TALLER={
   admin:'Administrador: abre OT, asigna y reprograma trabajos, captura los avances diarios, los horómetros de servicios, inicia y termina trabajos y ve todos los reportes.',
-  programador:'Programador: abre OT, asigna y reprograma trabajos, administra mecánicos, captura avances diarios y horómetros de servicios, inicia y termina trabajos y ve los reportes.',
+  programador:'Programador: abre OT, asigna y reprograma trabajos, administra mecánicos, captura avances diarios y horómetros de servicios, inicia y termina trabajos ve los reportes y sube el check list semanal de Kobo en Flotilla (ahí solo consulta los tractores).',
   consulta:'Consulta: solo lectura de programación, avances, MTBF y desempeño.',
 }
 /* ── Paro y refacciones: tiempos por segmento ── */
@@ -3588,7 +3588,7 @@ export default function App(){
         {page==='mtto'           && <Mantenimientos mtto={mtto} setMtto={setMtto} tractores={tractores} loading={loading} puedeEditar={puedeEditar}/>}
         {page==='autorizaciones' && <Autorizaciones autorizaciones={autorizaciones} setAutorizaciones={setAutorizaciones} tractores={tractores} loading={loading} puedeEditar={puedeEditar}/>}
         {page==='analisis'       && <Analisis diesel={diesel} tractores={tractores} mtto={mtto}/>}
-        {page==='flotilla'       && <Flotilla tractores={tractores} setTractores={setTractores} diesel={diesel} mtto={mtto} autorizaciones={autorizaciones} loading={loading} puedeEditar={puedeEditar}/>}
+        {page==='flotilla'       && <Flotilla tractores={tractores} setTractores={setTractores} diesel={diesel} mtto={mtto} autorizaciones={autorizaciones} loading={loading} puedeEditar={rol==='admin'}/>}
         {page==='qrcodes'        && <QRCodes tractores={tractores}/>}
       </div>
     </div>
