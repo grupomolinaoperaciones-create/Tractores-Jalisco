@@ -765,7 +765,7 @@ const campoApp=c=>{const m=/^MJ\s*(\d+)$/i.exec(c||'');if(!m)return 'MJ Varios';
 function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
   const [cargando,setCargando]=useState(false),[err,setErr]=useState(''),[arch,setArch]=useState('')
   const [dat,setDat]=useState(null),[desde,setDesde]=useState(''),[hasta,setHasta]=useState('')
-  const [prog,setProg]=useState(null),[verProb,setVerProb]=useState(false),[conf,setConf]=useState(false)
+  const [prog,setProg]=useState(null),[verProb,setVerProb]=useState(false),[conf,setConf]=useState(false),[reparto,setReparto]=useState('litros')
   const ultimaSis=useMemo(()=>diesel.reduce((m,r)=>r.fecha>m?r.fecha:m,''),[diesel])
   const leer=async f=>{
     if(!f)return;setErr('');setCargando(true);setArch(f.name);setDat(null)
@@ -794,6 +794,11 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
       for(let k=0;k<d.length-1;k++){
         const gap=Math.round((new Date(d[k+1].f+'T12:00:00')-new Date(d[k].f+'T12:00:00'))/864e5),dif=Math.round((d[k+1].h-d[k].h)*10)/10
         if(gap===1&&dif>=0&&dif<=24)horasPor[d[k].i]={fin:d[k+1].h,horas:dif}
+        else if(reparto!=='no'&&gap>=2&&gap<=3&&dif>=0&&dif<=24*gap){
+          // hueco de 2-3 días: las horas se reparten entre las cargas de esos días (en partes iguales o según los litros)
+          const cs=dat.filas.filter(r=>r.num===+n&&r.f>=d[k].f&&r.f<d[k+1].f),W=cs.reduce((a,r)=>a+(reparto==='litros'?r.sal:1),0)
+          if(W>0)cs.forEach(r=>{horasPor[r.i]={fin:null,horas:Math.round(dif*(reparto==='litros'?r.sal:1)/W*10)/10,repart:true}})
+        }
       }
     })
     const nuevas=[],dup=[],sinT={},desc=[],dudosas=[];let horoBuenos=0,horoMalos=0,horoRoto=0
@@ -817,8 +822,8 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
     const ent={};let f0=''
     dat.entradas.forEach(e=>{ent[e.lugar]=(ent[e.lugar]||0)+e.lts;if(!f0||e.f<f0)f0=e.f})
     const sal={};if(f0)dat.despachos.forEach(r=>{if(r.f>=f0)sal[r.lugar]=(sal[r.lugar]||0)+r.lts})
-    return {conHoras:nuevas.filter(r=>r.horas>0).length,rango:rango.length,nuevas,dup,sinT,dudosas,horoBuenos,horoMalos,horoRoto,porTr:Object.values(porT).length?Object.values(porTr).sort((a,b)=>b.l-a.l):[],ent,sal,f0,litros:nuevas.reduce((a,r)=>a+r.litros,0)}
-  },[dat,desde,hasta,tractores,diesel])
+    return {conHoras:nuevas.filter(r=>r.horas>0).length,conRepart:nuevas.filter(r=>r.horas>0&&r.horometro_fin==null).length,rango:rango.length,nuevas,dup,sinT,dudosas,horoBuenos,horoMalos,horoRoto,porTr:Object.values(porT).length?Object.values(porTr).sort((a,b)=>b.l-a.l):[],ent,sal,f0,litros:nuevas.reduce((a,r)=>a+r.litros,0)}
+  },[dat,desde,hasta,tractores,diesel,reparto])
   const importar=async()=>{
     if(!an?.nuevas.length)return
     setConf(false)
@@ -846,19 +851,20 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
     {dat&&an&&<>
       <div style={{display:'flex',gap:12,alignItems:'center',marginBottom:12,flexWrap:'wrap',fontSize:13}}>
         <span>Importar del</span><input type="date" value={desde} onChange={e=>setDesde(e.target.value)} style={{width:'auto'}}/><span>al</span><input type="date" value={hasta} onChange={e=>setHasta(e.target.value)} style={{width:'auto'}}/>
+        <span style={{marginLeft:8}}>Huecos de 2-3 días:</span><select value={reparto} onChange={e=>setReparto(e.target.value)} style={{width:'auto'}}><option value="no">no repartir (sin horas)</option><option value="igual">repartir en partes iguales</option><option value="litros">repartir según los litros</option></select>
         <span style={{fontSize:11,color:'var(--text3)'}}>{ultimaSis?`Lo último en el sistema es del ${fD(ultimaSis)}.`:'El sistema no tiene cargas todavía.'}</span>
       </div>
       <div style={{display:'flex',gap:10,marginBottom:12,flexWrap:'wrap'}}>
         <Stat label="Cargas nuevas a importar" value={an.nuevas.length.toLocaleString()} sub={Math.round(an.litros).toLocaleString()+' L'} color="#1D9E75"/>
         <Stat label="Ya estaban en el sistema" value={an.dup.length.toLocaleString()} sub="se omiten" color="#888"/>
         <Stat label="Tractor no está en Flotilla" value={Object.values(an.sinT).reduce((a,b)=>a+b,0)} sub={Object.keys(an.sinT).length?'T-'+Object.keys(an.sinT).map(n=>String(n).padStart(2,'0')).join(', T-'):'ninguno'} color={Object.keys(an.sinT).length?'#BA7517':'#1D9E75'}/>
-        <Stat label="Con horas calculadas" value={an.conHoras.toLocaleString()} sub="horómetro del día siguiente" color="#185FA5"/>
+        <Stat label="Con horas calculadas" value={an.conHoras.toLocaleString()} sub={`${(an.conHoras-an.conRepart).toLocaleString()} directas · ${an.conRepart.toLocaleString()} repartidas`} color="#185FA5"/>
         <Stat label="Por revisar" value={an.dudosas.length+an.horoMalos} sub={`${an.dudosas.length} litros vs bomba · ${an.horoMalos} horómetros dudosos`} color="#BA7517"/>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:12,marginBottom:12}}>
         <div style={{border:'0.5px solid var(--border)',borderRadius:10,padding:'10px 14px',fontSize:12}}>
           <strong style={{fontSize:13}}>Qué se guarda de cada carga</strong>
-          <div style={{color:'var(--text2)',marginTop:6,lineHeight:1.6}}>Fecha · tractor · campo · actividad · litros · conductor · semana · turno (por la hora de carga) · odómetro de la bomba antes y después · horómetro cuando la bitácora lo trae ({an.horoBuenos.toLocaleString()} cargas del periodo).<br/><strong>Horas:</strong> cuando el tractor tiene lectura el día siguiente, las horas de la jornada son la diferencia entre las dos lecturas y ese horómetro queda como final ({an.conHoras.toLocaleString()} cargas); con esas sí hay lts/hr.<br/>
+          <div style={{color:'var(--text2)',marginTop:6,lineHeight:1.6}}>Fecha · tractor · campo · actividad · litros · conductor · semana · turno (por la hora de carga) · odómetro de la bomba antes y después · horómetro cuando la bitácora lo trae ({an.horoBuenos.toLocaleString()} cargas del periodo).<br/><strong>Horas:</strong> cuando el tractor tiene lectura el día siguiente, las horas de la jornada son la diferencia entre las dos lecturas y ese horómetro queda como final ({an.conHoras.toLocaleString()} cargas); con esas sí hay lts/hr. Si la lectura siguiente llega 2 o 3 días después, las horas se reparten entre las cargas de esos días (según la opción de arriba).<br/>
           <span style={{color:'var(--text3)'}}>No trae hectáreas, así que lts/ha no se calcula. Quedan marcadas como «Importado de bitácora».</span></div>
         </div>
         <div style={{border:'0.5px solid var(--border)',borderRadius:10,padding:'10px 14px',fontSize:12}}>
