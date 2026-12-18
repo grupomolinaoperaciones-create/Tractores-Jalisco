@@ -124,6 +124,9 @@ function Badge({color='info',children}){
   const s=m[color]||m.info
   return <span style={{background:s.bg,color:s.c,fontSize:11,fontWeight:500,padding:'2px 8px',borderRadius:4,whiteSpace:'nowrap'}}>{children}</span>
 }
+// litros de las cargas que SÍ tienen horas (o hectáreas): el rendimiento no debe mezclar cargas sin horas
+const lH=rs=>rs.reduce((s,x)=>s+(Number(x.horas)>0?Number(x.litros||0):0),0)
+const lHa=rs=>rs.reduce((s,x)=>s+(Number(x.hectareas)>0?Number(x.litros||0):0),0)
 function Stat({label,value,sub,color='#1D9E75'}){
   return <div style={{background:'var(--bg)',border:'0.5px solid var(--border)',borderRadius:10,padding:'14px 16px',flex:1,minWidth:130}}>
     <p style={{fontSize:11,color:'var(--text2)',margin:'0 0 4px'}}>{label}</p>
@@ -223,7 +226,7 @@ function ResumenEjecutivo({diesel,tractores,ordenes,mtto,presupuestos}){
     const conParo=ordenes.filter(o=>o.tipo==='Correctivo'&&o.estado==='Terminado'&&o.fecha_paro&&inR(finD(o),r))
     const diasParo=conParo.length?conParo.reduce((s,o)=>s+(new Date(o.fin)-new Date(o.fecha_paro))/DIA,0)/conParo.length:null
     const costo=mtto.filter(m=>inR(m.fecha,r)).reduce((s,m)=>s+Number(m.mano_obra||0)+Number(m.refacciones||0),0)
-    return{litros,horas,lth:horas>0?litros/horas:null,term:term.length,termC:term.filter(o=>o.tipo==='Correctivo').length,termP:term.filter(o=>o.tipo==='Preventivo').length,
+    return{litros,horas,lth:horas>0?lH(dz)/horas:null,term:term.length,termC:term.filter(o=>o.tipo==='Correctivo').length,termP:term.filter(o=>o.tipo==='Preventivo').length,
       fallas:ordenes.filter(o=>o.tipo==='Correctivo'&&o.fecha_paro&&inR(o.fecha_paro.slice(0,10),r)).length,nF,mtbf,mttr,disp:mtbf!=null?mtbf/(mtbf+mttr):null,
       progP:pv.length,okP:ok,lateP:late,missP:miss,cumpl:base?ok/base:null,diasParo,costo}
   }
@@ -246,7 +249,7 @@ function ResumenEjecutivo({diesel,tractores,ordenes,mtto,presupuestos}){
   const ct={};mtto.filter(m=>inR(m.fecha,R)).forEach(m=>{ct[m.tractor_id]=(ct[m.tractor_id]||0)+Number(m.mano_obra||0)+Number(m.refacciones||0)})
   const ctL=Object.entries(ct).sort((a,b)=>b[1]-a[1]).slice(0,5)
   // Top 10 rendimientos por tractor (lts/hr; menos es mejor). Solo tractores con al menos 10 h en el periodo
-  const rt={};diesel.filter(x=>inR(x.fecha,R)).forEach(x=>{const k=x.tractor_id;rt[k]=rt[k]||{l:0,h:0};rt[k].l+=Number(x.litros||0);rt[k].h+=Number(x.horas||0)})
+  const rt={};diesel.filter(x=>inR(x.fecha,R)).forEach(x=>{if(!(Number(x.horas)>0))return;const k=x.tractor_id;rt[k]=rt[k]||{l:0,h:0};rt[k].l+=Number(x.litros||0);rt[k].h+=Number(x.horas||0)})
   const rend=Object.entries(rt).filter(([,v])=>v.h>=10).map(([id,v])=>({id,lth:v.l/v.h,h:v.h,l:v.l})).sort((a,b)=>a.lth-b.lth)
   const mejores=rend.slice(0,10), peores=[...rend].reverse().slice(0,10)
   const $=v=>'$'+Math.round(v).toLocaleString('es-MX')
@@ -262,7 +265,7 @@ function ResumenEjecutivo({diesel,tractores,ordenes,mtto,presupuestos}){
   if(excedidos.length)pts.push({c:'#A32D2D',t:`${excedidos.length} tractor${excedidos.length===1?'':'es'} excedieron su presupuesto de diésel del mes (${excedidos.join(', ')}).`})
   const dC=pct(A.costo,B.costo);if(dC!=null&&dC>.2&&A.costo>0)pts.push({c:'#BA7517',t:`El costo de mantenimiento subió ${Math.round(dC*100)}% contra el periodo anterior (${$(A.costo)} vs ${$(B.costo)}).`})
   if(causasL.length&&causasL[0][0]!=='Sin determinar')pts.push({c:'#534AB7',t:`Causa principal de las fallas: ${causasL[0][0]} (${causasL[0][1]} de ${A.fallas}).`})
-  const dL=pct(A.lth,B.lth);if(dL!=null&&Math.abs(dL)>=.05)pts.push({c:dL>0?'#0F6E56':'#BA7517',t:`Rendimiento de diésel ${dL>0?'mejoró':'bajó'} ${Math.round(Math.abs(dL)*100)}% (${A.lth.toFixed(1)} vs ${B.lth.toFixed(1)} lts/hr).`})
+  const dL=pct(A.lth,B.lth);if(dL!=null&&Math.abs(dL)>=.05)pts.push({c:dL<0?'#0F6E56':'#BA7517',t:`Rendimiento de diésel ${dL<0?'mejoró':'empeoró'} ${Math.round(Math.abs(dL)*100)}% (${A.lth.toFixed(1)} vs ${B.lth.toFixed(1)} lts/hr).`})
   if(!pts.length)pts.push({c:'#0F6E56',t:'Sin alertas relevantes en el periodo.'})
   const delta=(a,b,buenoSube=true,fmt=v=>n0(v),esPts=false)=>{
     if(a==null||b==null)return <span style={{fontSize:11,color:'var(--text3)'}}>sin periodo anterior</span>
@@ -367,18 +370,20 @@ function DashboardGeneral({diesel,tractores,mtto,ordenes=[]}){
   const totalLts=diesel.reduce((s,r)=>s+Number(r.litros),0)
   const totalHrs=diesel.reduce((s,r)=>s+Number(r.horas||0),0)
   const totalHas=diesel.reduce((s,r)=>s+Number(r.hectareas||0),0)
-  const rendHr=totalHrs>0?(totalLts/totalHrs).toFixed(1):'-'
-  const rendHa=totalHas>0?(totalLts/totalHas).toFixed(1):'-'
+  const rendHr=totalHrs>0?(lH(diesel)/totalHrs).toFixed(1):'-'
+  const rendHa=totalHas>0?(lHa(diesel)/totalHas).toFixed(1):'-'
   const costMtto=mtto.reduce((s,m)=>s+Number(m.mano_obra||0)+Number(m.refacciones||0),0)
   const byTractor=useMemo(()=>{
     const m={}
     diesel.forEach(r=>{
-      if(!m[r.tractor_id])m[r.tractor_id]={litros:0,horas:0,hectareas:0}
+      if(!m[r.tractor_id])m[r.tractor_id]={litros:0,lh:0,lha:0,horas:0,hectareas:0}
       m[r.tractor_id].litros+=Number(r.litros)
+      if(Number(r.horas)>0)m[r.tractor_id].lh+=Number(r.litros)
+      if(Number(r.hectareas)>0)m[r.tractor_id].lha+=Number(r.litros)
       m[r.tractor_id].horas+=Number(r.horas||0)
       m[r.tractor_id].hectareas+=Number(r.hectareas||0)
     })
-    return Object.entries(m).map(([id,d])=>({id,litros:d.litros,lts_hr:d.horas>0?+(d.litros/d.horas).toFixed(1):0,lts_ha:d.hectareas>0?+(d.litros/d.hectareas).toFixed(1):0})).sort((a,b)=>b.litros-a.litros).slice(0,12)
+    return Object.entries(m).map(([id,d])=>({id,litros:d.litros,lts_hr:d.horas>0?+(d.lh/d.horas).toFixed(1):0,lts_ha:d.hectareas>0?+(d.lha/d.hectareas).toFixed(1):0})).sort((a,b)=>b.litros-a.litros).slice(0,12)
   },[diesel])
   const byCampo=useMemo(()=>{const m={};diesel.forEach(r=>{if(!m[r.campo])m[r.campo]=0;m[r.campo]+=Number(r.litros)});return Object.entries(m).map(([campo,litros])=>({campo,litros}))},[diesel])
   const byAct=useMemo(()=>{const m={};diesel.forEach(r=>{if(!m[r.actividad])m[r.actividad]=0;m[r.actividad]+=Number(r.litros)});return Object.entries(m).map(([name,value])=>({name,value}))},[diesel])
@@ -583,16 +588,18 @@ function ReporteDiesel({diesel,setDiesel,setVales,tractores,puedeEditar=false}){
     const m={}
     rows.forEach(r=>{
       const id=r.tractor_id;if(!id)return
-      if(!m[id])m[id]={id,litros:0,horas:0,hectareas:0,regs:0}
+      if(!m[id])m[id]={id,litros:0,lh:0,lha:0,horas:0,hectareas:0,regs:0}
       m[id].litros+=Number(r.litros||0)
+      if(Number(r.horas)>0)m[id].lh+=Number(r.litros||0)
+      if(Number(r.hectareas)>0)m[id].lha+=Number(r.litros||0)
       m[id].horas+=Number(r.horas||0)
       m[id].hectareas+=Number(r.hectareas||0)
       m[id].regs++
     })
     return Object.values(m).sort((a,b)=>b.litros-a.litros).map(x=>({
       ...x,
-      lts_hr:x.horas>0?(x.litros/x.horas).toFixed(1):'-',
-      lts_ha:x.hectareas>0?(x.litros/x.hectareas).toFixed(1):'-',
+      lts_hr:x.horas>0?(x.lh/x.horas).toFixed(1):'-',
+      lts_ha:x.hectareas>0?(x.lha/x.hectareas).toFixed(1):'-',
       campo:tractorMap[x.id]?.campo||'-'
     }))
   },[rows,tractorMap])
@@ -1248,7 +1255,7 @@ function Analisis({diesel,tractores,mtto}){
     const has=regs.reduce((s,r)=>s+Number(r.hectareas||0),0)
     const acts={};regs.forEach(r=>{acts[r.actividad]=(acts[r.actividad]||0)+Number(r.litros)})
     const mainAct=Object.entries(acts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—'
-    return{...t,lts,hrs:+hrs.toFixed(1),has:+has.toFixed(1),lts_hr:hrs>0?+(lts/hrs).toFixed(1):0,lts_ha:has>0?+(lts/has).toFixed(1):0,mttoCount:mttos.length,costMtto:mttos.reduce((s,m)=>s+Number(m.mano_obra||0)+Number(m.refacciones||0),0),regs:regs.length,mainAct}
+    return{...t,lts,hrs:+hrs.toFixed(1),has:+has.toFixed(1),lts_hr:hrs>0?+(lH(regs)/hrs).toFixed(1):0,lts_ha:has>0?+(lHa(regs)/has).toFixed(1):0,mttoCount:mttos.length,costMtto:mttos.reduce((s,m)=>s+Number(m.mano_obra||0)+Number(m.refacciones||0),0),regs:regs.length,mainAct}
   }).filter(t=>t.regs>0),[diesel,tractores,mtto])
   const catColor=v=>v===0?'gray':v<15?'success':v<25?'info':'warning'
   const catLabel=v=>v===0?'Sin datos':v<15?'Eficiente':v<25?'Normal':'Alto consumo'
@@ -1492,8 +1499,8 @@ function FichaTractor({tractor, diesel, mtto, autorizaciones, onClose}){
   const totalMtto=tMtto.reduce((s,m)=>s+(+m.mano_obra||0)+(+m.refacciones||0),0)
   const totalMO=tMtto.reduce((s,m)=>s+(+m.mano_obra||0),0)
   const totalRef=tMtto.reduce((s,m)=>s+(+m.refacciones||0),0)
-  const lts_hr=totalHrs>0?(totalLts/totalHrs).toFixed(2):'-'
-  const lts_ha=totalHas>0?(totalLts/totalHas).toFixed(2):'-'
+  const lts_hr=totalHrs>0?(lH(tDiesel)/totalHrs).toFixed(2):'-'
+  const lts_ha=totalHas>0?(lHa(tDiesel)/totalHas).toFixed(2):'-'
   const eColor={Completado:'success','En proceso':'warning',Pendiente:'info',Cancelado:'danger'}
   const tColor={Preventivo:'info',Correctivo:'warning',Emergencia:'danger'}
   const exportCSV=()=>{
