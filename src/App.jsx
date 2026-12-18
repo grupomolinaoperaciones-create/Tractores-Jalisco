@@ -765,7 +765,7 @@ const campoApp=c=>{const m=/^MJ\s*(\d+)$/i.exec(c||'');if(!m)return 'MJ Varios';
 function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
   const [cargando,setCargando]=useState(false),[err,setErr]=useState(''),[arch,setArch]=useState('')
   const [dat,setDat]=useState(null),[desde,setDesde]=useState(''),[hasta,setHasta]=useState('')
-  const [prog,setProg]=useState(null),[verProb,setVerProb]=useState(false)
+  const [prog,setProg]=useState(null),[verProb,setVerProb]=useState(false),[conf,setConf]=useState(false)
   const ultimaSis=useMemo(()=>diesel.reduce((m,r)=>r.fecha>m?r.fecha:m,''),[diesel])
   const leer=async f=>{
     if(!f)return;setErr('');setCargando(true);setArch(f.name);setDat(null)
@@ -812,7 +812,7 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
   },[dat,desde,hasta,tractores,diesel])
   const importar=async()=>{
     if(!an?.nuevas.length)return
-    if(!window.confirm(`Se agregarán ${an.nuevas.length.toLocaleString()} cargas (${Math.round(an.litros).toLocaleString()} L) al registro de diesel. ¿Continuar?`))return
+    setConf(false)
     const lote=400;let hechas=0;const fallas=[]
     for(let i=0;i<an.nuevas.length;i+=lote){
       setProg({hechas,total:an.nuevas.length})
@@ -876,7 +876,7 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
     {prog&&<div style={{margin:'12px 0 0'}}><div style={{height:8,background:'var(--bg2)',borderRadius:4}}><div style={{height:8,width:(prog.hechas/prog.total*100)+'%',background:'#1D9E75',borderRadius:4}}/></div><div style={{fontSize:11,color:'var(--text2)',marginTop:4}}>Guardando {prog.hechas.toLocaleString()} de {prog.total.toLocaleString()}...</div></div>}
     <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16}}>
       <Btn outline color="#888" onClick={onClose} disabled={!!prog}>Cancelar</Btn>
-      <Btn color="#1D9E75" disabled={!an||!an.nuevas.length||!!prog} onClick={importar}>{an?`Importar ${an.nuevas.length.toLocaleString()} cargas`:'Importar'}</Btn>
+      {conf&&an?<><span style={{fontSize:12,alignSelf:'center',color:'var(--text2)'}}>Se agregarán {an.nuevas.length.toLocaleString()} cargas ({Math.round(an.litros).toLocaleString()} L). ¿Continuar?</span><Btn outline color="#888" onClick={()=>setConf(false)}>No</Btn><Btn color="#1D9E75" onClick={importar}>Sí, importar</Btn></>:<Btn color="#1D9E75" disabled={!an||!an.nuevas.length||!!prog} onClick={()=>setConf(true)}>{an?`Importar ${an.nuevas.length.toLocaleString()} cargas`:'Importar'}</Btn>}
     </div>
   </Modal>
 }
