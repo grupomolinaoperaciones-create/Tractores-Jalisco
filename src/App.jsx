@@ -787,6 +787,15 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
     // horómetros: se conservan solo los coherentes de cada tractor (con toda la bitácora, no solo el rango)
     const porT={};dat.filas.forEach(r=>{if(r.horo&&r.num)(porT[r.num]=porT[r.num]||[]).push({f:r.f,i:r.i,h:r.horo})})
     const buenos=new Set();Object.values(porT).forEach(l=>mantenerSerieHoro(l).forEach(i=>buenos.add(i)))
+    // horas de cada jornada = horómetro del día siguiente (misma máquina) − horómetro del día; solo si las lecturas son de días seguidos
+    const horasPor={}
+    Object.entries(porT).forEach(([n,l])=>{
+      const d=[];[...l].filter(x=>buenos.has(x.i)).sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:a.i-b.i).forEach(x=>{if(!d.length||d[d.length-1].f!==x.f)d.push(x)})
+      for(let k=0;k<d.length-1;k++){
+        const gap=Math.round((new Date(d[k+1].f+'T12:00:00')-new Date(d[k].f+'T12:00:00'))/864e5),dif=Math.round((d[k+1].h-d[k].h)*10)/10
+        if(gap===1&&dif>=0&&dif<=24)horasPor[d[k].i]={fin:d[k+1].h,horas:dif}
+      }
+    })
     const nuevas=[],dup=[],sinT={},desc=[],dudosas=[];let horoBuenos=0,horoMalos=0,horoRoto=0
     rango.forEach(r=>{
       const id=idPor[r.num]
@@ -795,20 +804,20 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
       if(r.horo&&!horo)horoMalos++;else if(horo)horoBuenos++
       if(/sirve|descompuest|fuera/i.test(r.horoTxt))horoRoto++
       const turno=r.hora==null?'DIA':(r.hora>=6&&r.hora<18?'DIA':'NOCHE')
-      const row={fecha:r.f,tractor_id:id,campo:campoApp(r.campo),actividad:r.act||'Otro',turno,operador:r.cond||null,litros:r.sal,horas:null,hectareas:null,semana:r.sem,
-        odometro_desp_ini:r.oa,odometro_desp_fin:r.od,horometro_ini:horo,horometro_fin:null,vale_id:null,cargado_por:'Importado de bitácora'}
+      const row={fecha:r.f,tractor_id:id,campo:campoApp(r.campo),actividad:r.act||'Otro',turno,operador:r.cond||null,litros:r.sal,horas:horasPor[r.i]?.horas??null,hectareas:null,semana:r.sem,
+        odometro_desp_ini:r.oa,odometro_desp_fin:r.od,horometro_ini:horo,horometro_fin:horasPor[r.i]?.fin??null,vale_id:null,cargado_por:'Importado de bitácora'}
       const k=[r.f,id,r.sal,r.oa==null?'':r.oa].join('|')
       if(ya.has(k)){dup.push(row);return}
       ya.add(k)
       if(r.oa!=null&&r.od!=null&&r.od-r.oa!==r.sal)dudosas.push({...row,motivo:`La bomba marca ${r.od-r.oa} L y la bitácora ${r.sal} L`})
       nuevas.push(row)
     })
-    const porTr={};nuevas.forEach(r=>{const x=porTr[r.tractor_id]=porTr[r.tractor_id]||{id:r.tractor_id,n:0,l:0,campos:new Set()};x.n++;x.l+=r.litros;x.campos.add(r.campo)})
+    const porTr={};nuevas.forEach(r=>{const x=porTr[r.tractor_id]=porTr[r.tractor_id]||{id:r.tractor_id,n:0,l:0,campos:new Set(),h:0,lh:0};x.n++;x.l+=r.litros;x.campos.add(r.campo);if(r.horas>0){x.h+=r.horas;x.lh+=r.litros}})
     // entradas vs salidas por estación (todo el archivo, desde la primera entrada)
     const ent={};let f0=''
     dat.entradas.forEach(e=>{ent[e.lugar]=(ent[e.lugar]||0)+e.lts;if(!f0||e.f<f0)f0=e.f})
     const sal={};if(f0)dat.despachos.forEach(r=>{if(r.f>=f0)sal[r.lugar]=(sal[r.lugar]||0)+r.lts})
-    return {rango:rango.length,nuevas,dup,sinT,dudosas,horoBuenos,horoMalos,horoRoto,porTr:Object.values(porT).length?Object.values(porTr).sort((a,b)=>b.l-a.l):[],ent,sal,f0,litros:nuevas.reduce((a,r)=>a+r.litros,0)}
+    return {conHoras:nuevas.filter(r=>r.horas>0).length,rango:rango.length,nuevas,dup,sinT,dudosas,horoBuenos,horoMalos,horoRoto,porTr:Object.values(porT).length?Object.values(porTr).sort((a,b)=>b.l-a.l):[],ent,sal,f0,litros:nuevas.reduce((a,r)=>a+r.litros,0)}
   },[dat,desde,hasta,tractores,diesel])
   const importar=async()=>{
     if(!an?.nuevas.length)return
@@ -843,13 +852,14 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
         <Stat label="Cargas nuevas a importar" value={an.nuevas.length.toLocaleString()} sub={Math.round(an.litros).toLocaleString()+' L'} color="#1D9E75"/>
         <Stat label="Ya estaban en el sistema" value={an.dup.length.toLocaleString()} sub="se omiten" color="#888"/>
         <Stat label="Tractor no está en Flotilla" value={Object.values(an.sinT).reduce((a,b)=>a+b,0)} sub={Object.keys(an.sinT).length?'T-'+Object.keys(an.sinT).map(n=>String(n).padStart(2,'0')).join(', T-'):'ninguno'} color={Object.keys(an.sinT).length?'#BA7517':'#1D9E75'}/>
+        <Stat label="Con horas calculadas" value={an.conHoras.toLocaleString()} sub="horómetro del día siguiente" color="#185FA5"/>
         <Stat label="Por revisar" value={an.dudosas.length+an.horoMalos} sub={`${an.dudosas.length} litros vs bomba · ${an.horoMalos} horómetros dudosos`} color="#BA7517"/>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:12,marginBottom:12}}>
         <div style={{border:'0.5px solid var(--border)',borderRadius:10,padding:'10px 14px',fontSize:12}}>
           <strong style={{fontSize:13}}>Qué se guarda de cada carga</strong>
-          <div style={{color:'var(--text2)',marginTop:6,lineHeight:1.6}}>Fecha · tractor · campo · actividad · litros · conductor · semana · turno (por la hora de carga) · odómetro de la bomba antes y después · horómetro cuando la bitácora lo trae ({an.horoBuenos.toLocaleString()} cargas del periodo).<br/>
-          <span style={{color:'var(--text3)'}}>No trae horas ni hectáreas, por eso los rendimientos lts/hr y lts/ha de estas cargas no se calculan. Quedan marcadas como «Importado de bitácora».</span></div>
+          <div style={{color:'var(--text2)',marginTop:6,lineHeight:1.6}}>Fecha · tractor · campo · actividad · litros · conductor · semana · turno (por la hora de carga) · odómetro de la bomba antes y después · horómetro cuando la bitácora lo trae ({an.horoBuenos.toLocaleString()} cargas del periodo).<br/><strong>Horas:</strong> cuando el tractor tiene lectura el día siguiente, las horas de la jornada son la diferencia entre las dos lecturas y ese horómetro queda como final ({an.conHoras.toLocaleString()} cargas); con esas sí hay lts/hr.<br/>
+          <span style={{color:'var(--text3)'}}>No trae hectáreas, así que lts/ha no se calcula. Quedan marcadas como «Importado de bitácora».</span></div>
         </div>
         <div style={{border:'0.5px solid var(--border)',borderRadius:10,padding:'10px 14px',fontSize:12}}>
           <strong style={{fontSize:13}}>No se importa</strong>
@@ -868,8 +878,8 @@ function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
         <div style={{color:'var(--text3)',marginTop:3}}>Se importan con los litros de la bitácora; revísalas contra el papel.</div></div>}
       <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:10,maxHeight:'30vh',overflowY:'auto'}}>
         <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
-          <thead style={{position:'sticky',top:0,background:'var(--bg2)'}}><tr style={{textAlign:'left',color:'var(--text2)'}}>{['Tractor','Campo','Cargas','Litros'].map(h=><th key={h} style={{padding:'7px 10px',fontWeight:500}}>{h}</th>)}</tr></thead>
-          <tbody>{an.porTr.map(x=><tr key={x.id} style={{borderTop:'0.5px solid var(--border)'}}><td style={{padding:'5px 10px',fontWeight:600}}>{x.id}</td><td style={{padding:'5px 10px',color:'var(--text2)'}}>{[...x.campos].join(', ')}</td><td style={{padding:'5px 10px'}}>{x.n}</td><td style={{padding:'5px 10px'}}>{Math.round(x.l).toLocaleString()}</td></tr>)}</tbody>
+          <thead style={{position:'sticky',top:0,background:'var(--bg2)'}}><tr style={{textAlign:'left',color:'var(--text2)'}}>{['Tractor','Campo','Cargas','Litros','Horas calculadas','Lts/hr'].map(h=><th key={h} style={{padding:'7px 10px',fontWeight:500}}>{h}</th>)}</tr></thead>
+          <tbody>{an.porTr.map(x=><tr key={x.id} style={{borderTop:'0.5px solid var(--border)'}}><td style={{padding:'5px 10px',fontWeight:600}}>{x.id}</td><td style={{padding:'5px 10px',color:'var(--text2)'}}>{[...x.campos].join(', ')}</td><td style={{padding:'5px 10px'}}>{x.n}</td><td style={{padding:'5px 10px'}}>{Math.round(x.l).toLocaleString()}</td><td style={{padding:'5px 10px'}}>{x.h>0?Math.round(x.h*10)/10:'—'}</td><td style={{padding:'5px 10px',fontWeight:600}}>{x.h>0?(x.lh/x.h).toFixed(1):'—'}</td></tr>)}</tbody>
         </table>
       </div>
     </>}
