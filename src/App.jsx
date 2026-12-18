@@ -139,7 +139,7 @@ function Card({title,children}){
 }
 function Modal({title,onClose,children,wide}){
   return <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000,padding:16}}>
-    <div style={{background:'var(--bg)',borderRadius:14,padding:'20px 24px',width:'100%',maxWidth:wide?680:560,maxHeight:'90vh',overflowY:'auto',boxShadow:'0 8px 32px rgba(0,0,0,0.18)'}}>
+    <div style={{background:'var(--bg)',borderRadius:14,padding:'20px 24px',width:'100%',maxWidth:wide==='xl'?1040:wide?680:560,maxHeight:'90vh',overflowY:'auto',boxShadow:'0 8px 32px rgba(0,0,0,0.18)'}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}}>
         <h3 style={{margin:0,fontSize:16,fontWeight:600}}>{title}</h3>
         <button onClick={onClose} style={{background:'none',border:'none',fontSize:22,color:'var(--text2)',lineHeight:1,padding:'0 4px'}}>×</button>
@@ -717,7 +717,172 @@ function ReporteDiesel({diesel,setDiesel,setVales,tractores,puedeEditar=false}){
 }
 
 /* ── Diesel ── */
+/* ── Importar la bitácora de combustible (hoja DIESEL del Excel de control) ── */
+function mantenerSerieHoro(lects){
+  // lects: [{f,i,h}] de un tractor. Devuelve el Set de 'i' coherentes (que no bajan y no suben >24 h por día)
+  const L=[...lects].sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:a.i-b.i)
+  const dias=(a,b)=>Math.max(1,Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5))
+  const n=L.length,best=Array(n).fill(1),prev=Array(n).fill(-1)
+  for(let j=0;j<n;j++)for(let i=0;i<j;i++){const d=L[j].h-L[i].h;if(d>=-0.5&&d<=24*dias(L[i].f,L[j].f)+30&&best[i]+1>best[j]){best[j]=best[i]+1;prev[j]=i}}
+  let j=-1;for(let k=0;k<n;k++)if(j<0||best[k]>best[j]||(best[k]===best[j]&&L[k].f>=L[j].f))j=k
+  const ok=new Set();for(let k=j;k!==-1;k=prev[k])ok.add(L[k].i);return ok
+}
+async function leerBitacoraExcel(file){
+  const XLSX=await import('xlsx')
+  const buf=await file.arrayBuffer()
+  const nombres=XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames
+  const hoja=nombres.find(s=>s.trim().toLowerCase()==='diesel')
+  if(!hoja)throw new Error('No encontré la hoja "DIESEL". Hojas del archivo: '+nombres.slice(0,8).join(', '))
+  const wb=XLSX.read(buf,{type:'array',sheets:hoja})
+  const filas=XLSX.utils.sheet_to_json(wb.Sheets[hoja],{header:1,raw:true,defval:null})
+  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()
+  const hi=filas.findIndex((r,i)=>i<30&&r.some(c=>norm(c).startsWith('horometro'))&&r.some(c=>/n.?\s*econ/.test(norm(c))))
+  if(hi<0)throw new Error('No encontré los encabezados de la bitácora (N° ECON, Horometro...) en la hoja DIESEL')
+  const H=filas[hi].map(norm)
+  const c=(...ps)=>{for(const p of ps){const i=H.findIndex(h=>h.startsWith(p));if(i>=0)return i}return -1}
+  const C={fecha:1,sem:c('sem'),mov:c('tipo mov'),ing:c('litros de ingreso'),lugar:c('lugar'),hora:c('hora'),equipo:c('equipo'),econ:H.findIndex(h=>/^n.?\s*econ/.test(h)),horo:c('horometro'),campo:c('campo'),
+    turnos:c('n'+String.fromCharCode(176)+' turnos','n turnos'),sal:c('salida'),act:c('tipo de trabajo'),cond:c('nombre del conductor'),oa:c('odoemtro antes','odometro antes'),od:c('odoemtro despues','odometro despues')}
+  const f2=v=>{if(typeof v==='number'&&v>40000){const d=new Date(Math.round((v-25569)*864e5)+12*36e5);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}return null}
+  const filasOk=[],otros={},entradas=[],despachos=[]
+  let leidas=0
+  for(let k=hi+1;k<filas.length;k++){
+    const r=filas[k],f=f2(r[C.fecha]);if(!f)continue;leidas++
+    const lugar=String(r[C.lugar]??'').trim(),sal=Number(r[C.sal])
+    if(String(r[C.mov]??'').toLowerCase().startsWith('entrada')){entradas.push({f,lugar,lts:Number(r[C.ing])||0});continue}
+    if(!(sal>0))continue
+    despachos.push({f,lugar,lts:sal})
+    const eq=String(r[C.equipo]??'').trim()
+    if(norm(eq)!=='tractor'){otros[eq||'(sin tipo)']=(otros[eq||'(sin tipo)']||0)+1;continue}
+    const hv=typeof r[C.hora]==='number'?Math.floor((r[C.hora]%1)*24+1e-6):null
+    const hr=r[C.horo]
+    filasOk.push({i:k,f,lugar,sal,num:parseInt(String(r[C.econ]??'').replace(/\D/g,''),10),campo:String(r[C.campo]??'').trim(),act:String(r[C.act]??'').trim(),cond:String(r[C.cond]??'').replace(/\s+/g,' ').trim(),
+      hora:hv,sem:Number(r[C.sem])||null,oa:typeof r[C.oa]==='number'?r[C.oa]:null,od:typeof r[C.od]==='number'?r[C.od]:null,
+      horo:typeof hr==='number'&&hr>0?hr:null,horoTxt:typeof hr==='string'?hr.trim():''})
+  }
+  return {leidas,filas:filasOk,otros,entradas,despachos}
+}
+const campoApp=c=>{const m=/^MJ\s*(\d+)$/i.exec(c||'');if(!m)return 'MJ Varios';const n=+m[1];return n===1||n===2?'MJ1-2':'MJ'+n}
+function ImportarBitacora({tractores,diesel,setDiesel,onClose}){
+  const [cargando,setCargando]=useState(false),[err,setErr]=useState(''),[arch,setArch]=useState('')
+  const [dat,setDat]=useState(null),[desde,setDesde]=useState(''),[hasta,setHasta]=useState('')
+  const [prog,setProg]=useState(null),[verProb,setVerProb]=useState(false)
+  const ultimaSis=useMemo(()=>diesel.reduce((m,r)=>r.fecha>m?r.fecha:m,''),[diesel])
+  const leer=async f=>{
+    if(!f)return;setErr('');setCargando(true);setArch(f.name);setDat(null)
+    try{
+      const d=await leerBitacoraExcel(f)
+      if(!d.filas.length)throw new Error('No encontré cargas de tractores en la hoja DIESEL')
+      const fs=d.filas.map(r=>r.f).sort()
+      setDat(d);setHasta(fs[fs.length-1])
+      const sig=ultimaSis?new Date(new Date(ultimaSis+'T12:00:00').getTime()+864e5).toISOString().slice(0,10):fs[0]
+      setDesde(sig>fs[fs.length-1]?fs[0]:(sig<fs[0]?fs[0]:sig))
+    }catch(e){setErr(e.message||String(e))}
+    setCargando(false)
+  }
+  const an=useMemo(()=>{
+    if(!dat)return null
+    const idPor={};tractores.forEach(t=>{const n=parseInt(String(t.id).replace(/\D/g,''),10);if(n)idPor[n]=t.id})
+    const ya=new Set(diesel.map(r=>[r.fecha,r.tractor_id,Number(r.litros),r.odometro_desp_ini==null?'':Number(r.odometro_desp_ini)].join('|')))
+    const rango=dat.filas.filter(r=>r.f>=desde&&r.f<=hasta)
+    // horómetros: se conservan solo los coherentes de cada tractor (con toda la bitácora, no solo el rango)
+    const porT={};dat.filas.forEach(r=>{if(r.horo&&r.num)(porT[r.num]=porT[r.num]||[]).push({f:r.f,i:r.i,h:r.horo})})
+    const buenos=new Set();Object.values(porT).forEach(l=>mantenerSerieHoro(l).forEach(i=>buenos.add(i)))
+    const nuevas=[],dup=[],sinT={},desc=[],dudosas=[];let horoBuenos=0,horoMalos=0,horoRoto=0
+    rango.forEach(r=>{
+      const id=idPor[r.num]
+      if(!id){sinT[r.num]=(sinT[r.num]||0)+1;return}
+      const horo=r.horo&&buenos.has(r.i)?r.horo:null
+      if(r.horo&&!horo)horoMalos++;else if(horo)horoBuenos++
+      if(/sirve|descompuest|fuera/i.test(r.horoTxt))horoRoto++
+      const turno=r.hora==null?'DIA':(r.hora>=6&&r.hora<18?'DIA':'NOCHE')
+      const row={fecha:r.f,tractor_id:id,campo:campoApp(r.campo),actividad:r.act||'Otro',turno,operador:r.cond||null,litros:r.sal,horas:null,hectareas:null,semana:r.sem,
+        odometro_desp_ini:r.oa,odometro_desp_fin:r.od,horometro_ini:horo,horometro_fin:null,vale_id:null,cargado_por:'Importado de bitácora'}
+      const k=[r.f,id,r.sal,r.oa==null?'':r.oa].join('|')
+      if(ya.has(k)){dup.push(row);return}
+      ya.add(k)
+      if(r.oa!=null&&r.od!=null&&r.od-r.oa!==r.sal)dudosas.push({...row,motivo:`La bomba marca ${r.od-r.oa} L y la bitácora ${r.sal} L`})
+      nuevas.push(row)
+    })
+    const porTr={};nuevas.forEach(r=>{const x=porTr[r.tractor_id]=porTr[r.tractor_id]||{id:r.tractor_id,n:0,l:0,campos:new Set()};x.n++;x.l+=r.litros;x.campos.add(r.campo)})
+    // entradas vs salidas por estación (todo el archivo, desde la primera entrada)
+    const ent={};let f0=''
+    dat.entradas.forEach(e=>{ent[e.lugar]=(ent[e.lugar]||0)+e.lts;if(!f0||e.f<f0)f0=e.f})
+    const sal={};if(f0)dat.despachos.forEach(r=>{if(r.f>=f0)sal[r.lugar]=(sal[r.lugar]||0)+r.lts})
+    return {rango:rango.length,nuevas,dup,sinT,dudosas,horoBuenos,horoMalos,horoRoto,porTr:Object.values(porT).length?Object.values(porTr).sort((a,b)=>b.l-a.l):[],ent,sal,f0,litros:nuevas.reduce((a,r)=>a+r.litros,0)}
+  },[dat,desde,hasta,tractores,diesel])
+  const importar=async()=>{
+    if(!an?.nuevas.length)return
+    if(!window.confirm(`Se agregarán ${an.nuevas.length.toLocaleString()} cargas (${Math.round(an.litros).toLocaleString()} L) al registro de diesel. ¿Continuar?`))return
+    const lote=400;let hechas=0;const fallas=[]
+    for(let i=0;i<an.nuevas.length;i+=lote){
+      setProg({hechas,total:an.nuevas.length})
+      const {data,error}=await supabase.from('diesel_registros').insert(an.nuevas.slice(i,i+lote)).select()
+      if(error){fallas.push(error.message);break}
+      hechas+=data.length;setDiesel(d=>[...d,...data])
+    }
+    setProg(null)
+    if(fallas.length)alert(`Se importaron ${hechas.toLocaleString()} cargas y se detuvo por un error: ${fallas[0]}\nPuedes volver a subir el archivo: las cargas que ya entraron se omiten solas.`)
+    else{alert(`Listo: ${hechas.toLocaleString()} cargas importadas.`);onClose()}
+  }
+  const fD=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4):''
+  const nOtros=dat?Object.values(dat.otros).reduce((a,b)=>a+b,0):0
+  return <Modal title="Importar bitácora de combustible (Excel)" onClose={onClose} wide="xl">
+    <p style={{fontSize:12,color:'var(--text2)',margin:'-6px 0 12px'}}>Sube el libro de control de combustible que digitalizan de la bitácora de la estación. Se lee la hoja <strong>DIESEL</strong>, se toman las cargas de <strong>tractores</strong> y se agregan al registro de diesel. Las cargas que ya estén en el sistema se omiten solas, así que puedes subir el archivo cada semana completo.</p>
+    <div style={{display:'flex',gap:10,alignItems:'center',marginBottom:12,flexWrap:'wrap'}}>
+      <label style={{background:'#1D9E75',color:'#fff',borderRadius:8,padding:'8px 18px',fontSize:13,fontWeight:500,cursor:'pointer'}}>{cargando?'Leyendo archivo (unos segundos)...':dat?'Cambiar archivo':'Elegir archivo Excel'}
+        <input type="file" accept=".xlsx,.xlsm" style={{display:'none'}} onChange={e=>{leer(e.target.files?.[0]);e.target.value=''}}/></label>
+      {arch&&<span style={{fontSize:12,color:'var(--text2)'}}>{arch}</span>}
+    </div>
+    {err&&<div style={{background:'#FCEBEB',color:'#A32D2D',borderRadius:8,padding:'8px 12px',fontSize:12,marginBottom:12}}>{err}</div>}
+    {dat&&an&&<>
+      <div style={{display:'flex',gap:12,alignItems:'center',marginBottom:12,flexWrap:'wrap',fontSize:13}}>
+        <span>Importar del</span><input type="date" value={desde} onChange={e=>setDesde(e.target.value)} style={{width:'auto'}}/><span>al</span><input type="date" value={hasta} onChange={e=>setHasta(e.target.value)} style={{width:'auto'}}/>
+        <span style={{fontSize:11,color:'var(--text3)'}}>{ultimaSis?`Lo último en el sistema es del ${fD(ultimaSis)}.`:'El sistema no tiene cargas todavía.'}</span>
+      </div>
+      <div style={{display:'flex',gap:10,marginBottom:12,flexWrap:'wrap'}}>
+        <Stat label="Cargas nuevas a importar" value={an.nuevas.length.toLocaleString()} sub={Math.round(an.litros).toLocaleString()+' L'} color="#1D9E75"/>
+        <Stat label="Ya estaban en el sistema" value={an.dup.length.toLocaleString()} sub="se omiten" color="#888"/>
+        <Stat label="Tractor no está en Flotilla" value={Object.values(an.sinT).reduce((a,b)=>a+b,0)} sub={Object.keys(an.sinT).length?'T-'+Object.keys(an.sinT).map(n=>String(n).padStart(2,'0')).join(', T-'):'ninguno'} color={Object.keys(an.sinT).length?'#BA7517':'#1D9E75'}/>
+        <Stat label="Por revisar" value={an.dudosas.length+an.horoMalos} sub={`${an.dudosas.length} litros vs bomba · ${an.horoMalos} horómetros dudosos`} color="#BA7517"/>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:12,marginBottom:12}}>
+        <div style={{border:'0.5px solid var(--border)',borderRadius:10,padding:'10px 14px',fontSize:12}}>
+          <strong style={{fontSize:13}}>Qué se guarda de cada carga</strong>
+          <div style={{color:'var(--text2)',marginTop:6,lineHeight:1.6}}>Fecha · tractor · campo · actividad · litros · conductor · semana · turno (por la hora de carga) · odómetro de la bomba antes y después · horómetro cuando la bitácora lo trae ({an.horoBuenos.toLocaleString()} cargas del periodo).<br/>
+          <span style={{color:'var(--text3)'}}>No trae horas ni hectáreas, por eso los rendimientos lts/hr y lts/ha de estas cargas no se calculan. Quedan marcadas como «Importado de bitácora».</span></div>
+        </div>
+        <div style={{border:'0.5px solid var(--border)',borderRadius:10,padding:'10px 14px',fontSize:12}}>
+          <strong style={{fontSize:13}}>No se importa</strong>
+          <div style={{color:'var(--text2)',marginTop:6,lineHeight:1.6}}>{nOtros.toLocaleString()} cargas de otras unidades: {Object.entries(dat.otros).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`${k} (${v.toLocaleString()})`).join(', ')}{Object.keys(dat.otros).length>6?'…':''}.<br/>{dat.entradas.length} entradas de pipa al tanque ({Object.values(an.ent).reduce((a,b)=>a+b,0).toLocaleString()} L): se muestran abajo como control.</div>
+        </div>
+      </div>
+      {an.f0&&<div style={{border:'0.5px solid var(--border)',borderRadius:10,padding:'10px 14px',fontSize:12,marginBottom:12}}>
+        <strong style={{fontSize:13}}>Control de tanques desde el {fD(an.f0)}</strong> <span style={{color:'var(--text3)'}}>(litros que entraron por pipa contra litros despachados, todas las unidades)</span>
+        <table style={{width:'100%',marginTop:6,borderCollapse:'collapse'}}><thead><tr style={{color:'var(--text2)',textAlign:'left'}}><th style={{padding:'3px 8px'}}>Estación</th><th style={{padding:'3px 8px'}}>Entradas (L)</th><th style={{padding:'3px 8px'}}>Despachado (L)</th><th style={{padding:'3px 8px'}}>Diferencia (L)</th></tr></thead>
+        <tbody>{Object.keys(an.ent).sort().map(l=>{const d=an.ent[l]-(an.sal[l]||0);return <tr key={l} style={{borderTop:'0.5px solid var(--border)'}}><td style={{padding:'4px 8px',fontWeight:600}}>{l}</td><td style={{padding:'4px 8px'}}>{an.ent[l].toLocaleString()}</td><td style={{padding:'4px 8px'}}>{Math.round(an.sal[l]||0).toLocaleString()}</td><td style={{padding:'4px 8px',color:d<0?'#A32D2D':'#1D6B3F'}}>{d>0?'+':''}{Math.round(d).toLocaleString()}</td></tr>})}</tbody></table>
+        <div style={{color:'var(--text3)',marginTop:4}}>Sirve para ver cuánto queda en cada tanque según la bitácora. Es solo informativo; no se guarda.</div>
+      </div>}
+      {(an.dudosas.length>0)&&<div style={{background:'#FFFBF2',border:'0.5px solid #E8C97A',borderRadius:10,padding:'8px 14px',fontSize:12,marginBottom:12}}>
+        <strong style={{color:'#854F0B'}}>Cargas donde los litros no cuadran con la bomba ({an.dudosas.length})</strong> <button onClick={()=>setVerProb(v=>!v)} style={{background:'none',border:'none',color:'#534AB7',cursor:'pointer',fontSize:12}}>{verProb?'ocultar':'ver'}</button>
+        {verProb&&<div style={{marginTop:4}}>{an.dudosas.slice(0,30).map((r,i)=><div key={i}>{fD(r.fecha)} · {r.tractor_id} · {r.motivo}</div>)}</div>}
+        <div style={{color:'var(--text3)',marginTop:3}}>Se importan con los litros de la bitácora; revísalas contra el papel.</div></div>}
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:10,maxHeight:'30vh',overflowY:'auto'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
+          <thead style={{position:'sticky',top:0,background:'var(--bg2)'}}><tr style={{textAlign:'left',color:'var(--text2)'}}>{['Tractor','Campo','Cargas','Litros'].map(h=><th key={h} style={{padding:'7px 10px',fontWeight:500}}>{h}</th>)}</tr></thead>
+          <tbody>{an.porTr.map(x=><tr key={x.id} style={{borderTop:'0.5px solid var(--border)'}}><td style={{padding:'5px 10px',fontWeight:600}}>{x.id}</td><td style={{padding:'5px 10px',color:'var(--text2)'}}>{[...x.campos].join(', ')}</td><td style={{padding:'5px 10px'}}>{x.n}</td><td style={{padding:'5px 10px'}}>{Math.round(x.l).toLocaleString()}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </>}
+    {prog&&<div style={{margin:'12px 0 0'}}><div style={{height:8,background:'var(--bg2)',borderRadius:4}}><div style={{height:8,width:(prog.hechas/prog.total*100)+'%',background:'#1D9E75',borderRadius:4}}/></div><div style={{fontSize:11,color:'var(--text2)',marginTop:4}}>Guardando {prog.hechas.toLocaleString()} de {prog.total.toLocaleString()}...</div></div>}
+    <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16}}>
+      <Btn outline color="#888" onClick={onClose} disabled={!!prog}>Cancelar</Btn>
+      <Btn color="#1D9E75" disabled={!an||!an.nuevas.length||!!prog} onClick={importar}>{an?`Importar ${an.nuevas.length.toLocaleString()} cargas`:'Importar'}</Btn>
+    </div>
+  </Modal>
+}
+
 function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,puedeEditar=true,soloVale=false,vales=[],setVales,nombre='',valeSel=null,setValeSel,ordenes=[]}){
+  const [importBit,setImportBit]=useState(false)
   const hoyStr=()=>new Date().toISOString().split('T')[0]
   const formVacio=()=>({fecha:hoyStr(),tractor_id:'',campo:'',actividad:'',litros:'',horas:'',hectareas:'',operador:'',semana:'',turno:'DIA',odometro_desp_ini:'',odometro_desp_fin:'',horometro_ini:'',horometro_fin:'',vale_id:''})
   const [showForm,setShowForm]=useState(false)
@@ -887,9 +1052,11 @@ function Diesel({diesel,setDiesel,tractores,presupuestos,qrTractorId,loading,pue
         <Btn small outline onClick={()=>window.print()}>🖨️ Imprimir</Btn>
         <Btn small outline onClick={exportPDF}>📄 PDF</Btn>
         <Btn small outline onClick={exportExcel}>📊 Excel</Btn>
+        {puedeEditar&&<Btn small outline color="#1D9E75" onClick={()=>setImportBit(true)}>📥 Importar bitácora (Excel)</Btn>}
       {(puedeEditar||soloVale)&&<Btn onClick={()=>{setForm(formVacio());setShowForm(true)}} color="#1D9E75">{soloVale?'+ Cargar con vale':'+ Nuevo registro'}</Btn>}
       </div>
     </div>
+    {importBit&&<ImportarBitacora tractores={tractores} diesel={diesel} setDiesel={setDiesel} onClose={()=>setImportBit(false)}/>}
     <p className="print-only" style={{margin:'0 0 8px',fontSize:12}}>{filtroTxt} · {rows.length} registros · {totL.toFixed(0)} L</p>
     <div className="no-print" style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap',alignItems:'center'}}>
       <label style={{fontSize:12,color:'var(--text3)'}}>Desde</label><input type="date" value={fDesde} onChange={e=>setFDesde(e.target.value)} style={{width:'auto',padding:'6px 10px'}}/>
