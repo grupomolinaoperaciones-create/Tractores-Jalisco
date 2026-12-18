@@ -1964,7 +1964,171 @@ function QRCodes({tractores}){
 }
 
 /* ── Flotilla ── */
+/* ── Check list semanal (reporte de KoboToolbox) ── */
+const DIAS_CL=['VIERNES','SÁBADO','DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES']
+const normNom=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()
+const normCol=s=>normNom(s).replace(/[^a-z0-9 ]/g,'')
+const fISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+const inicioSemanaCL=f=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()-((d.getDay()-5+7)%7));return fISO(d)}   // viernes
+const sumaDias=(f,n)=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return fISO(d)}
+const semanaISO=f=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+4-(d.getDay()||7));const y0=new Date(d.getFullYear(),0,1);return Math.ceil(((d-y0)/864e5+1)/7)}
+const fDMA=f=>f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4)
+const OBS_VACIAS=['','sin observaciones','sin observacion','ninguna','ninguno','na','n a','no','ok','-','--','.','sin novedad']
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function nombresParecidos(a,b){
+  if(a===b)return false
+  const ta=a.split(' '),tb=b.split(' '),[c,l]=a.length<=b.length?[ta,tb]:[tb,ta]
+  if(c.length>=2&&c.length<=l.length&&c.every((t,i)=>l[i].startsWith(t)))return true      // «juan l» ~ «juan lopez»
+  if(c.length===1&&c[0].length>=4&&l.includes(c[0]))return true                           // «reymundo» ~ «reymundo guzman villa»
+  return lev(a,b)/Math.max(a.length,b.length)<=0.2                                         // «emanuel cobina» ~ «emmanuel cobian»
+}
+async function leerChecklistExcel(file){
+  const XLSX=await import('xlsx')
+  const buf=await file.arrayBuffer()
+  const wb=XLSX.read(buf,{type:'array',cellDates:true})
+  const hoja=wb.SheetNames[0]
+  const filas=XLSX.utils.sheet_to_json(wb.Sheets[hoja],{header:1,raw:true,defval:null})
+  const H=(filas[0]||[]).map(normCol)
+  const col=(...n)=>{for(const x of n){const i=H.findIndex(h=>h===x||h.startsWith(x));if(i>=0)return i}return -1}
+  const cC=col('campo'),cF=col('fecha'),cT=col('turno'),cO=col('operador'),cR=col('tractor numero economico','tractor'),cB=col('observaciones generales','observaciones')
+  const faltan=[['Fecha',cF],['Operador',cO]].filter(x=>x[1]<0).map(x=>x[0])
+  if(faltan.length)throw new Error('Al archivo le falta la columna: '+faltan.join(', ')+'. Revisa que sea el Excel de KoboToolbox del check list.')
+  const revs=[];let omitidas=0
+  for(const r of filas.slice(1)){
+    let fv=r[cF];if(fv instanceof Date)fv=new Date(fv.getTime()+12*36e5);else if(typeof fv==='number')fv=new Date(Math.round((fv-25569)*864e5)+12*36e5);else if(typeof fv==='string'&&/^\d{4}-\d{2}-\d{2}/.test(fv))fv=new Date(fv.slice(0,10)+'T12:00:00');else fv=null
+    const op=String(r[cO]??'').trim()
+    if(!fv||isNaN(fv)||!op){omitidas++;continue}
+    revs.push({f:fISO(fv),op,campo:cC>=0?String(r[cC]??'').trim():'',turno:cT>=0?String(r[cT]??'').trim():'',tractor:cR>=0?String(r[cR]??'').trim():'',obs:cB>=0?String(r[cB]??'').trim():''})
+  }
+  return {revs,omitidas,total:filas.length-1}
+}
+function armarSemana(revs,ini,uniones){
+  const fin=sumaDias(ini,6),sem=revs.filter(r=>r.f>=ini&&r.f<=fin)
+  const g={}
+  sem.forEach(r=>{let k=normNom(r.op);k=uniones[k]||k;(g[k]=g[k]||[]).push(r)})
+  const rows=Object.entries(g).map(([k,rs])=>{
+    rs.sort((a,b)=>a.f<b.f?-1:1)
+    const cnt={};rs.forEach(r=>{const n=r.op.replace(/\s+/g,' ').trim().toUpperCase();cnt[n]=(cnt[n]||0)+1})
+    const nombre=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0]
+    const campos=[...new Set(rs.map(r=>parseInt(r.campo.replace(/\D/g,''),10)).filter(n=>n>0))].sort((a,b)=>a-b)
+    const tr=[];rs.forEach(r=>{const n=parseInt(r.tractor.replace(/\D/g,''),10);if(n>0){const s=String(n).padStart(2,'0');if(!tr.includes(s))tr.push(s)}})
+    const dias=new Set(rs.map(r=>r.f)),nd=dias.size
+    const hechas=rs.some(r=>!OBS_VACIAS.includes(normNom(r.obs).replace(/[.]/g,'').trim()))
+    const t={};rs.forEach(r=>{const x=normNom(r.turno).startsWith('noche')?'NOCHE':normNom(r.turno).startsWith('dia')?'DÍA':'';if(x)t[x]=(t[x]||0)+1})
+    const turno=Object.entries(t).sort((a,b)=>b[1]-a[1])[0]?.[0]||''
+    const faltan=DIAS_CL.filter((_,i)=>!dias.has(sumaDias(ini,i)))
+    return {key:k,nombre,campoNum:campos[0]??99,mj:campos.length?'MJ '+campos.join(','):'',tractor:tr.length?'T-'+tr.join(', '):'',nd,
+      llenó:nd===7?'7, COMPLETO':nd+', SÍ LLENÓ LOS DÍAS QUE USÓ TRACTOR',obs:hechas?'SÍ AGREGÓ':'NO AGREGÓ',turno,
+      auto:faltan.length?'SIN CHECK LIST: '+faltan.join(', '):'',nombresOrig:[...new Set(rs.map(r=>r.op.trim()))]}
+  }).sort((a,b)=>a.campoNum-b.campoNum||a.nombre.localeCompare(b.nombre,'es'))
+  return {rows,ini,fin,omitidasSemana:0,semana:semanaISO(ini)}
+}
+async function descargarChecklistXlsx(rows,ini,fin,semana,coment){
+  const ExcelJS=(await import('exceljs')).default
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Semana '+semana)
+  ws.columns=[5,34,9,13,38,15,9,46].map(width=>({width}))
+  ws.mergeCells('A1:H1')
+  const t=ws.getCell('A1');t.value=`REPORTE SEMANAL DE LOS CHECK LIST DE MAQUINARIA AGRÍCOLA — SEMANA ${semana} (${fDMA(ini)} al ${fDMA(fin)})`
+  t.font={bold:true,name:'Arial',size:11};t.alignment={horizontal:'center',vertical:'middle'};t.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFC000'}}
+  ws.getRow(1).height=24
+  const bd={style:'thin',color:{argb:'FF000000'}},borde={top:bd,left:bd,bottom:bd,right:bd}
+  ;['#','OPERADOR','MJ','TRACTOR','LLENÓ CHECK LIST','OBSERVACIONES','TURNO','COMENTARIOS'].forEach((h,i)=>{
+    const c=ws.getCell(2,i+1);c.value=h;c.font={bold:true,color:{argb:'FFFFFFFF'},name:'Arial',size:9};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF00B0F0'}};c.alignment={horizontal:'center',vertical:'middle'};c.border=borde})
+  rows.forEach((r,i)=>{
+    const v=[i+1,r.nombre,r.mj,r.tractor,r.llenó,r.obs,r.turno,coment[r.key]??r.auto]
+    v.forEach((x,j)=>{const c=ws.getCell(i+3,j+1);c.value=x;c.font={bold:true,color:{argb:'FF1F3864'},name:'Arial',size:9};c.border=borde;c.alignment={vertical:'middle',wrapText:j===7,horizontal:j===1||j===4||j===7?'left':'center'}})
+  })
+  ws.views=[{state:'frozen',ySplit:2}]
+  const buf=await wb.xlsx.writeBuffer()
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Reporte check list semana ${semana}.xlsx`;document.body.appendChild(a);a.click();a.remove()
+}
+function ChecklistSemanal({tractores}){
+  const [datos,setDatos]=useState(null)   // {revs,omitidas,total}
+  const [arch,setArch]=useState('');const [err,setErr]=useState('');const [cargando,setCargando]=useState(false)
+  const [ini,setIni]=useState('')
+  const [uniones,setUniones]=useState({})  // clave normalizada -> clave destino
+  const [coment,setComent]=useState({})
+  const leer=async f=>{
+    if(!f)return
+    setErr('');setCargando(true);setArch(f.name);setDatos(null);setUniones({});setComent({})
+    try{
+      const d=await leerChecklistExcel(f)
+      if(!d.revs.length)throw new Error('No encontré revisiones con fecha y operador en el archivo.')
+      setDatos(d);setIni(inicioSemanaCL(d.revs.map(r=>r.f).sort().slice(-1)[0]))
+    }catch(e){setErr(e.message||String(e))}
+    setCargando(false)
+  }
+  const semanas=useMemo(()=>datos?[...new Set(datos.revs.map(r=>inicioSemanaCL(r.f)))].sort().reverse():[],[datos])
+  const rep=useMemo(()=>datos&&ini?armarSemana(datos.revs,ini,uniones):null,[datos,ini,uniones])
+  const alertas=useMemo(()=>{
+    if(!rep)return null
+    const claves=rep.rows.map(r=>r.key),pares=[]
+    for(let i=0;i<claves.length;i++)for(let j=i+1;j<claves.length;j++)if(nombresParecidos(claves[i],claves[j]))pares.push([rep.rows[i],rep.rows[j]])
+    const sem=datos.revs.filter(r=>r.f>=rep.ini&&r.f<=rep.fin)
+    const ids=new Set(tractores.map(t=>parseInt(String(t.id).replace(/\D/g,''),10)))
+    const raros=[...new Set(sem.map(r=>r.tractor).filter(x=>x))].filter(x=>!/^t?[-\s]?\d{1,3}$/i.test(x.trim())||!ids.has(parseInt(x.replace(/\D/g,''),10)))
+    return {pares,raros,omitidasSem:sem.length}
+  },[rep,datos,tractores])
+  const completos=rep?rep.rows.filter(r=>r.nd===7).length:0
+  const unir=(a,b)=>setUniones(u=>({...u,[a.key]:b.key}))
+  const fmtTxt=(r,i)=>[i+1,r.nombre,r.mj,r.tractor,r.llenó,r.obs,r.turno,coment[r.key]??r.auto]
+  const imprimir=()=>{
+    const w=window.open('','_blank');if(!w)return
+    const filas=rep.rows.map((r,i)=>'<tr>'+fmtTxt(r,i).map((x,j)=>`<td style="${j===1||j===4||j===7?'text-align:left':''}">${String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</td>`).join('')+'</tr>').join('')
+    w.document.write(`<html><head><title>Reporte check list semana ${rep.semana}</title><style>body{font-family:Arial;margin:14px}h3{background:#FFC000;text-align:center;padding:8px;margin:0;font-size:13px}table{border-collapse:collapse;width:100%;font-size:9px}th{background:#00B0F0;color:#fff;border:1px solid #000;padding:4px}td{border:1px solid #000;padding:3px 4px;text-align:center;font-weight:bold;color:#1F3864}@page{size:landscape;margin:10mm}</style></head><body><h3>REPORTE SEMANAL DE LOS CHECK LIST DE MAQUINARIA AGRÍCOLA — SEMANA ${rep.semana} (${fDMA(rep.ini)} al ${fDMA(rep.fin)})</h3><table><tr>${['#','OPERADOR','MJ','TRACTOR','LLENÓ CHECK LIST','OBSERVACIONES','TURNO','COMENTARIOS'].map(h=>'<th>'+h+'</th>').join('')}</tr>${filas}</table><script>onload=()=>print()</script></body></html>`)
+    w.document.close()
+  }
+  return <div>
+    <p style={{fontSize:12,color:'var(--text2)',margin:'0 0 12px'}}>Sube el Excel que exporta KoboToolbox del <strong>Check list de maquinaria agrícola</strong>. Se arma el reporte semanal por operador (la semana va de viernes a jueves). El archivo se procesa en tu navegador y no se guarda.</p>
+    <div style={{display:'flex',gap:10,alignItems:'center',marginBottom:14,flexWrap:'wrap'}}>
+      <label style={{background:'#534AB7',color:'#fff',borderRadius:8,padding:'8px 18px',fontSize:13,fontWeight:500,cursor:'pointer'}}>
+        {cargando?'Leyendo archivo...':datos?'Cambiar archivo':'Elegir archivo Excel de Kobo'}
+        <input type="file" accept=".xlsx,.xlsm" style={{display:'none'}} onChange={e=>{leer(e.target.files?.[0]);e.target.value=''}}/>
+      </label>
+      {arch&&<span style={{fontSize:12,color:'var(--text2)'}}>{arch}</span>}
+      {datos&&<select value={ini} onChange={e=>{setIni(e.target.value);setUniones({});setComent({})}} style={{width:'auto'}}>
+        {semanas.map(s=><option key={s} value={s}>Semana {semanaISO(s)} · {fDMA(s)} al {fDMA(sumaDias(s,6))}</option>)}</select>}
+    </div>
+    {err&&<div style={{background:'#FCEBEB',color:'#A32D2D',borderRadius:8,padding:'8px 12px',fontSize:12,marginBottom:12}}>{err}</div>}
+    {rep&&<>
+      <div style={{display:'flex',gap:10,marginBottom:12,flexWrap:'wrap'}}>
+        <Stat label="Operadores" value={rep.rows.length} color="#534AB7"/>
+        <Stat label="Completaron los 7 días" value={completos} color="#1D9E75"/>
+        <Stat label="Con días sin check list" value={rep.rows.length-completos} color="#BA7517"/>
+        <Stat label="Revisiones en la semana" value={alertas.omitidasSem} sub={datos.omitidas?`${datos.omitidas} filas sin fecha u operador se omitieron`:'del archivo'} color="#185FA5"/>
+      </div>
+      {(alertas.pares.length>0||alertas.raros.length>0)&&<div style={{background:'#FFFBF2',border:'0.5px solid #E8C97A',borderRadius:10,padding:'10px 14px',marginBottom:12,fontSize:12}}>
+        <strong style={{color:'#854F0B'}}>Para que revises</strong>
+        {alertas.pares.length>0&&<div style={{marginTop:6}}>Nombres que parecen la misma persona (no se juntan solos):
+          {alertas.pares.map(([a,b])=><div key={a.key+b.key} style={{display:'flex',gap:8,alignItems:'center',margin:'4px 0',flexWrap:'wrap'}}>
+            <span><strong>{a.nombre}</strong> ({a.nd} d) y <strong>{b.nombre}</strong> ({b.nd} d)</span>
+            <Btn small outline color="#534AB7" onClick={()=>unir(b,a)}>Unir en «{a.nombre}»</Btn>
+            <Btn small outline color="#534AB7" onClick={()=>unir(a,b)}>Unir en «{b.nombre}»</Btn></div>)}</div>}
+        {alertas.raros.length>0&&<div style={{marginTop:6}}>Tractores con número raro o que no están en la flotilla: <strong>{alertas.raros.join(' · ')}</strong></div>}
+        {Object.keys(uniones).length>0&&<div style={{marginTop:6}}><Btn small outline color="#888" onClick={()=>setUniones({})}>Deshacer uniones</Btn></div>}
+      </div>}
+      <div style={{display:'flex',gap:8,margin:'0 0 10px',justifyContent:'flex-end'}}>
+        <Btn outline color="#534AB7" onClick={imprimir}>Imprimir / PDF</Btn>
+        <Btn color="#1D9E75" onClick={()=>descargarChecklistXlsx(rep.rows,rep.ini,rep.fin,rep.semana,coment)}>Descargar Excel</Btn>
+      </div>
+      <div style={{overflowX:'auto',border:'0.5px solid var(--border)',borderRadius:10}}>
+        <div style={{background:'#FFC000',textAlign:'center',fontWeight:700,fontSize:12,padding:'8px 10px'}}>REPORTE SEMANAL DE LOS CHECK LIST DE MAQUINARIA AGRÍCOLA — SEMANA {rep.semana} ({fDMA(rep.ini)} al {fDMA(rep.fin)})</div>
+        <table style={{width:'100%',borderCollapse:'collapse',fontSize:11}}>
+          <thead><tr style={{background:'#00B0F0',color:'#fff'}}>{['#','OPERADOR','MJ','TRACTOR','LLENÓ CHECK LIST','OBSERVACIONES','TURNO','COMENTARIOS (editable)'].map(h=><th key={h} style={{padding:'6px 8px',fontWeight:700}}>{h}</th>)}</tr></thead>
+          <tbody>{rep.rows.map((r,i)=><tr key={r.key} style={{borderTop:'0.5px solid var(--border)',color:'#1F3864',fontWeight:600}}>
+            <td style={{padding:'5px 8px',textAlign:'center'}}>{i+1}</td><td style={{padding:'5px 8px'}}>{r.nombre}</td><td style={{padding:'5px 8px',textAlign:'center'}}>{r.mj}</td><td style={{padding:'5px 8px',textAlign:'center'}}>{r.tractor}</td>
+            <td style={{padding:'5px 8px',color:r.nd===7?'#1D6B3F':'#8A5A00'}}>{r.llenó}</td><td style={{padding:'5px 8px',textAlign:'center'}}>{r.obs}</td><td style={{padding:'5px 8px',textAlign:'center'}}>{r.turno}</td>
+            <td style={{padding:'3px 8px',minWidth:340}}><input type="text" value={coment[r.key]??r.auto} onChange={e=>setComent(c=>({...c,[r.key]:e.target.value}))} style={{padding:'3px 6px',fontSize:11,fontWeight:600,color:'#1F3864'}}/></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <p style={{fontSize:11,color:'var(--text3)',margin:'8px 0 0'}}>Los comentarios salen con los días sin check list; puedes escribir encima el motivo (por ejemplo «NO LABORÓ EL DOMINGO») antes de descargar o imprimir.</p>
+    </>}
+  </div>
+}
+
 function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,puedeEditar=true}){
+  const [vistaFl,setVistaFl]=useState('tractores')
   const [showForm,setShowForm]=useState(false)
   const [saving,setSaving]=useState(false)
   const emptyTractor={id:'',campo:CAMPOS[0],operador:'',marca:'',modelo:'',año:'',horometro:'',activo:true}
@@ -1997,11 +2161,18 @@ function Flotilla({tractores,setTractores,diesel,mtto,autorizaciones,loading,pue
     setTractores(ts=>ts.filter(t=>t.id!==id))
   }
   const byCampo=CAMPOS.reduce((m,c)=>{m[c]=tractores.filter(t=>t.campo===c);return m},{})
+  const tabsFl=<div style={{display:'flex',gap:6,borderBottom:'0.5px solid var(--border)',marginBottom:16}}>
+    {[['tractores','Tractores'],['checklist','Check list semanal (Kobo)']].map(([k,l])=><button key={k} onClick={()=>setVistaFl(k)} style={{background:'none',border:'none',borderBottom:vistaFl===k?'2px solid #534AB7':'2px solid transparent',color:vistaFl===k?'#534AB7':'var(--text2)',fontWeight:vistaFl===k?600:400,padding:'8px 14px',fontSize:13,cursor:'pointer'}}>{l}</button>)}
+  </div>
+  if(vistaFl==='checklist')return <div>
+    <h2 style={{fontSize:18,fontWeight:600,margin:'0 0 12px'}}>Flotilla de tractores</h2>{tabsFl}
+    <ChecklistSemanal tractores={tractores}/></div>
   return <div>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
       <h2 style={{fontSize:18,fontWeight:600,margin:0}}>Flotilla de tractores</h2>
       {puedeEditar&&<Btn onClick={()=>setShowForm(true)} color="#534AB7">+ Agregar tractor</Btn>}
     </div>
+    {tabsFl}
     {loading?<Spinner/>:<div style={{display:'flex',flexDirection:'column',gap:20}}>
       {CAMPOS.filter(c=>byCampo[c]?.length>0).map(campo=><div key={campo}>
         <p style={{fontSize:13,fontWeight:600,color:CAMPO_COLORS[campo]||'#888',marginBottom:10}}>{campo} <span style={{fontWeight:400,color:'var(--text3)',fontSize:12}}>({byCampo[campo].length} tractores)</span></p>
