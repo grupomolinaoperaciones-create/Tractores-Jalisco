@@ -2481,7 +2481,7 @@ function perfOT(listAll,hoy){
   return{asig:deb.length,fin:fin.length,real,est,cump:deb.length?fin.length/deb.length:null,efi:real?est/real:null,corr:fin.filter(o=>o.tipo==='Correctivo').length,espera:listAll.length-list.length,diasTrab:dt.length?dt.reduce((a,b)=>a+b,0)/dt.length:null}
 }
 
-function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrdenes,avances,setAvances,tractores,diesel,rol,nombre,loading,tablasOk,mtto=[],setMtto}){
+function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrdenes,avances,setAvances,tractores,diesel,setDiesel,rol,nombre,loading,tablasOk,mtto=[],setMtto}){
   const esAdmin=rol==='admin'
   const puedeProg=rol==='admin'||rol==='programador'
   const tabs=TABS_TALLER[rol]||TABS_TALLER.consulta
@@ -2839,7 +2839,19 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   const capturarHoro=async(x,val,el)=>{
     if(val===''||val==null)return
     const v=Number(val);if(!(v>0)){alert('Captura un horómetro válido');return}
-    if(v<x.horas){alert(`El horómetro ${v} es MENOR al actual de ${x.t.id}: ${x.horas} h. Revisa que no esté mal capturado.`);return}
+    if(v<x.horas){
+      if(!esAdmin){alert(`El horómetro ${v} es MENOR al actual de ${x.t.id}: ${x.horas} h. Revisa que no esté mal capturado.`);return}
+      const malas=diesel.filter(r=>r.tractor_id===x.t.id&&((r.horometro_ini!=null&&r.horometro_ini!==''&&Number(r.horometro_ini)>v)||(r.horometro_fin!=null&&r.horometro_fin!==''&&Number(r.horometro_fin)>v)))
+      if(!window.confirm(`CORRECCIÓN: el horómetro actual de ${x.t.id} es ${x.horas} h y vas a poner ${v} h.\n\n`+(malas.length?`Se borrará el horómetro de ${malas.length} carga(s) de diésel de este tractor que tienen lectura mayor a ${v} (los litros se conservan).\n\n`:'')+'¿Confirmas que es una corrección?'))return
+      const {error:e1}=await supabase.from('tractores').update({horometro:v}).eq('id',x.t.id);if(e1){alert('Error: '+e1.message);return}
+      for(const r of malas){
+        const ch={};if(r.horometro_ini!=null&&r.horometro_ini!==''&&Number(r.horometro_ini)>v)ch.horometro_ini=null;if(r.horometro_fin!=null&&r.horometro_fin!==''&&Number(r.horometro_fin)>v)ch.horometro_fin=null
+        const {error:e2}=await supabase.from('diesel_registros').update(ch).eq('id',r.id);if(e2){alert('Error: '+e2.message);return}
+      }
+      setTractores(ts=>ts.map(t=>t.id===x.t.id?{...t,horometro:v}:t))
+      if(malas.length&&typeof setDiesel==='function')setDiesel(ds=>ds.map(r=>malas.some(m=>m.id===r.id)?{...r,horometro_ini:Number(r.horometro_ini)>v?null:r.horometro_ini,horometro_fin:Number(r.horometro_fin)>v?null:r.horometro_fin}:r))
+      if(el)el.value='';return
+    }
     const ck=chequeoHoro(x.t.id,v,hoy,diesel,tractores)
     if(ck&&!window.confirm(ck.msg+'\n\n¿Guardar de todos modos?'))return
     const {error}=await supabase.from('tractores').update({horometro:v}).eq('id',x.t.id);if(error){alert('Error: '+error.message);return}
@@ -3582,7 +3594,7 @@ export default function App(){
         {page==='dashboard'      && <Dashboard diesel={diesel} tractores={tractores} mtto={mtto} ordenes={ordenes} presupuestos={presupuestos}/>}
         {page==='diesel'         && <Diesel diesel={diesel} setDiesel={setDiesel} tractores={tractores} presupuestos={presupuestos} qrTractorId={qrTractorId} loading={loading} puedeEditar={puedeEditar&&rol!=='programador'} soloVale={rol==='consulta'} vales={vales} setVales={setVales} nombre={nombre} valeSel={valeSel} setValeSel={setValeSel} ordenes={ordenes}/>}
         {page==='vales'          && <Vales vales={vales} setVales={setVales} tractores={tractores} diesel={diesel} presupuestos={presupuestos} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} onEjecutar={id=>{setValeSel(id);setPage('diesel')}}/>}
-        {page==='taller'         && <ProgramacionTaller setTractores={setTractores} mecanicos={mecanicos} setMecanicos={setMecanicos} ordenes={ordenes} setOrdenes={setOrdenes} avances={avancesOT} setAvances={setAvancesOT} tractores={tractores} diesel={diesel} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} mtto={mtto} setMtto={setMtto}/>}
+        {page==='taller'         && <ProgramacionTaller setTractores={setTractores} mecanicos={mecanicos} setMecanicos={setMecanicos} ordenes={ordenes} setOrdenes={setOrdenes} avances={avancesOT} setAvances={setAvancesOT} tractores={tractores} diesel={diesel} setDiesel={setDiesel} rol={rol} nombre={nombre} loading={loading} tablasOk={tablasOk} mtto={mtto} setMtto={setMtto}/>}
         {page==='presupuesto'    && <Presupuesto tractores={tractores} diesel={diesel} presupuestos={presupuestos} setPresupuestos={setPresupuestos} loading={loading} puedeEditar={puedeEditar}/>}
         {page==='reporte'        && <ReporteDiesel diesel={diesel} setDiesel={setDiesel} setVales={setVales} tractores={tractores} puedeEditar={rol==='admin'||rol==='programador'}/>}
         {page==='actividades'    && <Actividades actividades={actividades} setActividades={setActividades} tractores={tractores} loading={loading} puedeEditar={puedeEditar}/>}
