@@ -2552,7 +2552,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     return out
   })()
   const puedeTrabajar=o=>o.estado!=='Terminado'&&o.estado!=='No realizado'&&puedeProg
-  const weekLabel=w=>{const a=addDaysD(thisMon,w*7),b=addDaysD(a,5);const f=d=>d.toLocaleDateString('es-MX',{day:'numeric',month:'short'});return f(a)+' – '+f(b)+(w===0?' (esta semana)':'')}
+  const weekLabel=w=>{const a=addDaysD(thisMon,w*7),b=addDaysD(a,5);const f=d=>d.toLocaleDateString('es-MX',{day:'numeric',month:'short'});return f(a)+' – '+f(b)+(w===0?' (esta semana)':w===1?' (próxima)':'')}
   const colorEstado=e=>e==='Terminado'?'#1D9E75':e==='En proceso'?'#BA7517':e==='No realizado'?'#A32D2D':'#378ADD'
   const badgeEstado=e=>e==='Terminado'?'success':e==='En proceso'?'warning':e==='No realizado'?'danger':'info'
 
@@ -2628,7 +2628,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
     setOrdenes(os=>[...os,data[0]])
     if(espera){setNuevo(null);alert(`${folioOT(data[0].id)} quedó en el módulo "En espera de refacciones". Al llegar las refacciones se envía a Programación.`);return}
     const d=new Date((row.fecha)+'T12:00:00')
-    setSemana(Math.min(0,Math.round((mondayOfD(d)-thisMon)/6048e5)))
+    setSemana(Math.round((mondayOfD(d)-thisMon)/6048e5))
     setNuevo(null)
     setDetalleId(data[0].id)
   }
@@ -2664,12 +2664,14 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
   /* ── Vista: programación ── */
   const viewProg=()=>{
     const mon=addDaysD(thisMon,semana*7), lista=ordenesSemana(semana)
+    const ocupado=m=>DIAS.some((_,i)=>(reparto[m.id+'|'+isoDate(addDaysD(mon,i))]||[]).length>0)
     return <div>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10,marginBottom:12}}>
         <div style={{display:'flex',gap:8,alignItems:'center'}}>
           <Btn small outline color="#888" onClick={()=>setSemana(s=>s-1)}>←</Btn>
           <strong style={{fontSize:14}}>{weekLabel(semana)}</strong>
-          <Btn small outline color="#888" onClick={()=>setSemana(s=>Math.min(0,s+1))} disabled={semana>=0}>→</Btn>
+          <Btn small outline color="#888" onClick={()=>setSemana(s=>s+1)}>→</Btn>
+          {semana!==0&&<Btn small outline color="#378ADD" onClick={()=>setSemana(0)}>Esta semana</Btn>}
         </div>
         {puedeProg&&<div style={{display:'flex',gap:8}}>
           <Btn outline color="#534AB7" onClick={()=>setShowMec(true)}>👷 Mecánicos</Btn>
@@ -2684,21 +2686,21 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
             {DIAS.map((d,i)=><th key={d} style={{padding:'10px',textAlign:'center',fontSize:12,color:'var(--text2)',fontWeight:500}}>{d} {addDaysD(mon,i).getDate()}</th>)}
           </tr></thead>
           <tbody>
-            {GRUPOS.map(([gk,gl,gc])=>{
-              const ms=mecsActivos.filter(m=>grupoMec(m)===gk); if(!ms.length)return null
+            {[...GRUPOS.map(g=>[...g,false]),['_libres','💤 Sin OT en la semana','#9AA0A6',true]].map(([gk,gl,gc,libres])=>{
+              const ms=libres?mecsActivos.filter(m=>!ocupado(m)):mecsActivos.filter(m=>grupoMec(m)===gk&&ocupado(m)); if(!ms.length)return null
               const cerr=!!gCerrados[gk]
               const hg=ms.reduce((t,m)=>t+DIAS.reduce((s2,_,i)=>s2+(reparto[m.id+'|'+isoDate(addDaysD(mon,i))]||[]).reduce((q,x)=>q+x.h,0),0),0)
               return <Fragment key={gk}>
               <tr onClick={()=>setGCerrados(c=>({...c,[gk]:!c[gk]}))} style={{cursor:'pointer',background:'var(--bg2)',borderBottom:'0.5px solid var(--border)'}}>
-                <td colSpan={7} style={{padding:'7px 10px',borderLeft:`5px solid ${gc}`,fontSize:12,fontWeight:600,color:'var(--text)'}}>{cerr?'▸':'▾'} {gl} <span style={{fontWeight:400,color:'var(--text3)'}}>· {ms.length} {ms.length===1?'mecánico':'mecánicos'} · {fmtHrs(hg)} programadas esta semana</span></td>
+                <td colSpan={7} style={{padding:'7px 10px',borderLeft:`5px solid ${gc}`,fontSize:12,fontWeight:600,color:'var(--text)'}}>{cerr?'▸':'▾'} {gl} <span style={{fontWeight:400,color:'var(--text3)'}}>· {ms.length} {ms.length===1?'mecánico':'mecánicos'} · {fmtHrs(hg)} programadas en la semana</span></td>
               </tr>
-              {!cerr&&ms.map(m=><tr key={m.id} style={{borderBottom:'0.5px solid var(--border)'}}>
-              <td style={{padding:'8px 10px',fontWeight:600,verticalAlign:'top',minWidth:110,borderLeft:`5px solid ${gc}`}}>{m.nombre}
+              {!cerr&&ms.map(m=>{const gcm=libres?(GRUPOS.find(g=>g[0]===grupoMec(m))||[0,0,gc])[2]:gc;return <tr key={m.id} style={{borderBottom:'0.5px solid var(--border)'}}>
+              <td style={{padding:libres?'5px 10px':'8px 10px',fontWeight:600,verticalAlign:'top',minWidth:110,borderLeft:`5px solid ${gcm}`}}>{m.nombre}
                 {(()=>{const hs=DIAS.reduce((s2,_,i)=>s2+(reparto[m.id+'|'+isoDate(addDaysD(mon,i))]||[]).reduce((q,x)=>q+x.h,0),0),cap=JORNADA*6,pc=Math.min(100,hs/cap*100);return <div><div style={{fontSize:11,color:'var(--text3)',fontWeight:400}}>{fmtHrs(hs)} / {cap} h</div><div style={{height:4,borderRadius:2,background:'var(--border)',marginTop:3}}><div style={{height:4,borderRadius:2,width:pc+'%',background:hs>cap?'#A32D2D':hs>=cap*0.85?'#BA7517':gc}}/></div></div>})()}</td>
               {DIAS.map((_,i)=>{
                 const f=isoDate(addDaysD(mon,i)), seg=reparto[m.id+'|'+f]||[], js=seg.map(x=>x.o)
                 return <td key={i} onClick={()=>{if(puedeProg&&js.length===0){setFForm({...FF0,mecanico_id:String(m.id),fecha:f,fecha_paro:aLocal(new Date().toISOString())});setNuevo({})}}}
-                  style={{padding:5,verticalAlign:'top',minWidth:118,borderLeft:'0.5px solid var(--border)',background:f===hoy?'var(--bg2)':'transparent',cursor:puedeProg&&js.length===0?'pointer':'default'}}>
+                  style={{padding:libres?2:5,height:libres?26:undefined,verticalAlign:'top',minWidth:118,borderLeft:'0.5px solid var(--border)',background:f===hoy?'var(--bg2)':'transparent',cursor:puedeProg&&js.length===0?'pointer':'default'}}>
                   {seg.map(({o,h,n,ayuda,eq,cont})=><button key={o.id} onClick={e=>{e.stopPropagation();setDetalleId(o.id)}} style={{display:'block',width:'100%',textAlign:'left',background:o.estado==='En proceso'?'#FAEEDA':'var(--bg)',border:'0.5px solid var(--border)',borderLeft:`4px solid ${colorEstado(o.estado)}`,borderRadius:6,padding:'4px 7px',marginBottom:4,cursor:'pointer',fontSize:12,color:'var(--text)'}}>
                     <strong>{o.tractor_id}{o.tipo==='Correctivo'?' ⚠':''}</strong>
                     <div style={{fontSize:10,color:'var(--text3)'}}>{folioOT(o.id)} · {fmtHrs(h)}{cont?` · continúa (día ${n})`:(n>1||Number(o.horas_estimadas)/eq>JORNADA)?` · día ${n}`:''}{eq>1?` · 👥${eq}${ayuda?' ayuda':''}`:''}</div>
@@ -2706,7 +2708,7 @@ function ProgramacionTaller({setTractores,mecanicos,setMecanicos,ordenes,setOrde
                   </button>)}
                 </td>
               })}
-            </tr>)}
+            </tr>})}
               </Fragment>
             })}
           </tbody>
